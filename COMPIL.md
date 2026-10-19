@@ -38,7 +38,7 @@ dotnet build DS4Windows/DS4WinWPF.csproj -c Release -p:Platform=x64
 ## 2. Générer la version « installée » (celle que j'utilise au quotidien)
 
 ```bash
-dotnet publish DS4Windows/DS4WinWPF.csproj -c Release -r win-x64 --self-contained false -p:Platform=x64 -o C:/Programmes/DS4Windows
+Start-Process dotnet -Verb RunAs -ArgumentList 'publish DS4Windows/DS4WinWPF.csproj -c Release -r win-x64 --self-contained false -p:Platform=x64 -o "C:/Program Files/DS4Windows"'
 ```
 
 - Crée (ou met à jour) le dossier `C:\Programmes\DS4Windows` (~12 Mo) avec `DS4Windows.exe`.
@@ -134,7 +134,7 @@ git commit -m "Description de ma modification"
 git push origin master
 
 # 3. Mettre à jour ma version installée :
-dotnet publish DS4Windows/DS4WinWPF.csproj -c Release -r win-x64 --self-contained false -p:Platform=x64 -o C:/Programmes/DS4Windows
+dotnet publish DS4Windows/DS4WinWPF.csproj -c Release -r win-x64 --self-contained false -p:Platform=x64 -o C:/Program Files/DS4Windows
 ```
 
 > La branche principale s'appelle **`master`** (pas `main`).
