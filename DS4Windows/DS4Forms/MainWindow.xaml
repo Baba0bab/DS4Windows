@@ -253,7 +253,8 @@
                             <Thickness x:Key="spaceMargin" Left="4" Right="0" Bottom="8" Top="0" />
                         </WrapPanel.Resources>
                         <CheckBox x:Name="hideDS4ContCk" Content="{lex:Loc HideDS4Controller}" x:Uid="hideDS4Checkbox"
-                              Margin="{StaticResource spaceMargin}" IsChecked="{Binding HideDS4Controller}" Click="HideDS4ContCk_Click" >
+                              Margin="{StaticResource spaceMargin}" IsChecked="{Binding HideDS4Controller}" Click="HideDS4ContCk_Click"
+                              ToolTip="{lex:Loc HideDS4ControllerTip}" >
                         </CheckBox>
                         <CheckBox x:Name="swipeTouchCk" Content="{lex:Loc SwipeTouchpadToSwitchProfiles}" Margin="{StaticResource spaceMargin}"
                               IsChecked="{Binding SwipeTouchSwitchProfile}"
@@ -265,9 +266,11 @@
                               Margin="{StaticResource spaceMargin}">
                             <StackPanel Orientation="Horizontal">
                                 <StackPanel>
-                                    <RadioButton Content="{lex:Loc Program}" GroupName="RunAsOpt" Margin="{StaticResource spaceMargin}" IsChecked="{Binding RunStartProg}" />
+                                    <RadioButton Content="{lex:Loc Program}" GroupName="RunAsOpt" Margin="{StaticResource spaceMargin}" IsChecked="{Binding RunStartProg}"
+                                                 ToolTip="{lex:Loc RunAsProgramTip}" />
                                     <RadioButton Content="{lex:Loc Task}" GroupName="RunAsOpt" Margin="{StaticResource spaceMargin}"
-                                                 IsChecked="{Binding RunStartTask}" IsEnabled="{Binding CanWriteTask}" />
+                                                 IsChecked="{Binding RunStartTask}" IsEnabled="{Binding CanWriteTask}"
+                                                 ToolTip="{lex:Loc RunAsTaskTip}" ToolTipService.ShowOnDisabled="True" />
                                 </StackPanel>
                                 <Image x:Name="uacImg" Source="{Binding UACSource, Mode=OneTime}" Width="30" Height="30"
                                    ToolTip="{lex:Loc Resources:UACTask}" Margin="20,0,0,0" />
@@ -284,8 +287,9 @@
                         <CheckBox Content="{lex:Loc ProfileSwitchNotification}" IsChecked="{Binding ProfileChangedNotification}"
                                   Visibility="{Binding IsProfileChangedCheckVisible}" Margin="16 0 0 10"/>
                         <CheckBox Content="{lex:Loc DisconnectFromBtWhenStopping}" Margin="{StaticResource spaceMargin}"
-                              IsChecked="{Binding DisconnectBTStop}" />
-                        <StackPanel Orientation="Horizontal" Margin="{StaticResource spaceMargin}">
+                              IsChecked="{Binding DisconnectBTStop}" ToolTip="{lex:Loc DisconnectFromBtWhenStoppingTip}" />
+                        <StackPanel Orientation="Horizontal" Margin="{StaticResource spaceMargin}"
+                                    ToolTip="{lex:Loc FlashLightbarAtHighLatencyTip}" ToolTipService.ShowOnDisabled="True">
                             <CheckBox Content="{lex:Loc FlashLightbarAtHighLatency}" VerticalAlignment="Center"
                                   IsChecked="{Binding FlashHighLatency}" />
                             <StackPanel Orientation="Horizontal" Margin="8,0,0,0"
@@ -306,7 +310,7 @@
                         <CheckBox Content="{lex:Loc QuickCharge}" Margin="{StaticResource spaceMargin}"
                               IsChecked="{Binding QuickCharge}"
                               ToolTip="{lex:Loc Resources:QuickCharge}" />
-                        <StackPanel Orientation="Horizontal" Margin="{StaticResource spaceMargin}">
+                        <StackPanel Orientation="Horizontal" Margin="{StaticResource spaceMargin}" ToolTip="{lex:Loc IconChoiceTip}">
                             <Label Content="{lex:Loc IconChoice}" ContentStringFormat="{}{0}:"/>
                             <ComboBox x:Name="useIconChoiceCom" SelectedIndex="{Binding IconChoiceIndex,FallbackValue='0'}" Margin="10,0,0,0">
                                 <ComboBoxItem Content="{lex:Loc Default}"/>
@@ -316,7 +320,7 @@
                                 <ComboBoxItem Content="{lex:Loc Battery}"/>
                             </ComboBox>
                         </StackPanel>
-                        <StackPanel Orientation="Horizontal" Margin="{StaticResource spaceMargin}">
+                        <StackPanel Orientation="Horizontal" Margin="{StaticResource spaceMargin}" ToolTip="{lex:Loc AppThemeTip}">
                             <Label Content="{lex:Loc AppTheme}" ContentStringFormat="{}{0}:"/>
                             <ComboBox x:Name="appThemeCom" SelectedIndex="{Binding AppChoiceIndex,FallbackValue='0'}" Margin="10,0,0,0">
                                 <ComboBoxItem Content="{lex:Loc Default}"/>
@@ -328,7 +332,8 @@
                         <CheckBox Content="{lex:Loc CheckUpdateStartup}" Margin="{StaticResource spaceMargin}"
                               IsChecked="{Binding CheckForUpdates}" />
                         <StackPanel x:Name="checkEveryOptionsStack" Orientation="Horizontal" Margin="{StaticResource spaceMargin}"
-                                IsEnabled="{Binding CheckForUpdates}">
+                                IsEnabled="{Binding CheckForUpdates}"
+                                ToolTip="{lex:Loc CheckEveryTip}" ToolTipService.ShowOnDisabled="True">
                             <Label Content="{lex:Loc CheckEvery}" />
                             <!--<TextBox Text="0" VerticalAlignment="Center" />-->
                             <xctk:IntegerUpDown d:IsHidden="True" Value="{Binding CheckEvery}" MinWidth="30" Margin="8,0,0,0"
@@ -341,16 +346,19 @@
                         <GroupBox Header="{lex:Loc OscServerHeading}" Padding="0,10,0,0" Margin="{StaticResource spaceMargin}">
                             <StackPanel>
                                 <StackPanel Orientation="Horizontal" MinHeight="20">
-                                    <CheckBox x:Name="useOscServerCk" Content="{lex:Loc EnableOscServer}" IsChecked="{Binding UseOSCServer}" Click="UseOscServerCk_Click" VerticalAlignment="Center" />
+                                    <CheckBox x:Name="useOscServerCk" Content="{lex:Loc EnableOscServer}" IsChecked="{Binding UseOSCServer}" Click="UseOscServerCk_Click" VerticalAlignment="Center"
+                                              ToolTip="{lex:Loc EnableOscServerTip}" />
                                     <Label Content="Port" Padding="0" VerticalAlignment="Center" Margin="20,0,0,0" />
                                     <xctk:IntegerUpDown d:IsHidden="False" x:Name="oscPortNum" IsEnabled="{Binding UseOSCServer}" MinWidth="20" Margin="8,0,0,0"
                                         Value="{Binding OscPort, UpdateSourceTrigger=LostFocus,FallbackValue='9000'}" ButtonSpinnerLocation="Right" Increment="1" Maximum="65535" Minimum="0" />
                                 </StackPanel>
 
-                                <CheckBox x:Name="interpretingOscMonitoringCk" Content="{lex:Loc EnableInterpretingOscMonitoring}" Margin="0,4,0,10" IsChecked="{Binding InterpretingOscMonitoring}" IsEnabled="{Binding UseOSCServer}" />
+                                <CheckBox x:Name="interpretingOscMonitoringCk" Content="{lex:Loc EnableInterpretingOscMonitoring}" Margin="0,4,0,10" IsChecked="{Binding InterpretingOscMonitoring}" IsEnabled="{Binding UseOSCServer}"
+                                          ToolTip="{lex:Loc EnableInterpretingOscMonitoringTip}" ToolTipService.ShowOnDisabled="True" />
                                 
                                 <StackPanel Orientation="Horizontal" MinHeight="20">
-                                    <CheckBox x:Name="useOscSenderCk" Content="{lex:Loc EnableOscSender}" IsChecked="{Binding UseOSCSender}" Click="UseOscSenderCk_Click" VerticalAlignment="Center" />
+                                    <CheckBox x:Name="useOscSenderCk" Content="{lex:Loc EnableOscSender}" IsChecked="{Binding UseOSCSender}" Click="UseOscSenderCk_Click" VerticalAlignment="Center"
+                                              ToolTip="{lex:Loc EnableOscSenderTip}" />
                                     <TextBox x:Name="oscSenderTxt" IsEnabled="{Binding UseOSCSender,Mode=OneWay}" Text="{Binding OscSenderAddress, UpdateSourceTrigger=LostFocus,FallbackValue='127.0.0.1'}"
                                  Margin="8,0,0,0" />
                                     <Label Content="Port" Padding="0" Margin="20,0,0,0" VerticalAlignment="Center"/>
@@ -362,7 +370,8 @@
                         <GroupBox Header="{lex:Loc UDPServer}" Padding="0,10,0,0" Margin="{StaticResource spaceMargin}">
                             <StackPanel>
                                 <StackPanel Orientation="Horizontal" MinHeight="20">
-                                    <CheckBox x:Name="useUdpServerCk" Content="{lex:Loc MainWin.EnableServer}" IsChecked="{Binding UseUDPServer}" Click="UseUdpServerCk_Click" VerticalAlignment="Center" />
+                                    <CheckBox x:Name="useUdpServerCk" Content="{lex:Loc MainWin.EnableServer}" IsChecked="{Binding UseUDPServer}" Click="UseUdpServerCk_Click" VerticalAlignment="Center"
+                                              ToolTip="{lex:Loc UdpServerTip}" />
                                     <TextBox x:Name="udpServerTxt" IsEnabled="{Binding UseUDPServer,Mode=OneWay}" Text="{Binding UdpIpAddress, UpdateSourceTrigger=LostFocus,FallbackValue='127.0.0.1'}"
                                  Margin="8,0,0,0" />
                                     <Label Content="{lex:Loc Port}" Padding="0" Margin="20,0,0,0" VerticalAlignment="Center" />
@@ -371,14 +380,15 @@
                                             Value="{Binding UdpPort, UpdateSourceTrigger=LostFocus,FallbackValue='26760'}" ButtonSpinnerLocation="Right" Increment="1" Maximum="65535" Minimum="0" />
                                 </StackPanel>
 
-                                <CheckBox Content="{lex:Loc UseSmoothing}" IsChecked="{Binding UseUdpSmoothing,FallbackValue='False'}" IsEnabled="{Binding UseUDPServer,Mode=OneWay}" Margin="0,4,0,10" />
+                                <CheckBox Content="{lex:Loc UseSmoothing}" IsChecked="{Binding UseUdpSmoothing,FallbackValue='False'}" IsEnabled="{Binding UseUDPServer,Mode=OneWay}" Margin="0,4,0,10"
+                                          ToolTip="{lex:Loc UdpSmoothingTip}" ToolTipService.ShowOnDisabled="True" />
                                 <StackPanel x:Name="udpEuroPanel" Orientation="Horizontal" Margin="{StaticResource spaceMargin}" Visibility="{Binding UdpServerOneEuroPanelVisibility,FallbackValue='Collapsed'}">
-                                    <StackPanel Orientation="Horizontal">
+                                    <StackPanel Orientation="Horizontal" ToolTip="{lex:Loc OneEuroMinCutoffTip}">
                                         <Label Content="{lex:Loc MainWin.OneEuroMinCutoff}" />
                                         <xctk:DoubleUpDown d:IsHidden="True" FormatString="F5" Value="{Binding UdpSmoothMinCutoff,FallbackValue=1.0,UpdateSourceTrigger=LostFocus}"
                                                            Minimum="0.00001" Maximum="100.0" Increment="0.1" MinWidth="60" />
                                     </StackPanel>
-                                    <StackPanel Orientation="Horizontal" Margin="30,0,0,0">
+                                    <StackPanel Orientation="Horizontal" Margin="30,0,0,0" ToolTip="{lex:Loc OneEuroBetaTip}">
                                         <Label Content="{lex:Loc MainWin.OneEuroBeta}" />
                                         <xctk:DoubleUpDown  d:IsHidden="True" FormatString="F5" Value="{Binding UdpSmoothBeta,FallbackValue=0.0,UpdateSourceTrigger=LostFocus}"
                                                            Minimum="0.0" Maximum="1.0" Increment="0.1" MinWidth="60" />
@@ -395,27 +405,29 @@
                     </StackPanel>
                     -->
                         <local:LanguagePackControl Margin="{StaticResource spaceMargin}" />
-                        <StackPanel Margin="{StaticResource spaceMargin}">
+                        <StackPanel Margin="{StaticResource spaceMargin}"
+                                    ToolTip="{lex:Loc UseCustomSteamFolderTip}" ToolTipService.ShowOnDisabled="True">
                             <CheckBox x:Name="customSteamCk" Content="{lex:Loc UseCustomSteamFolder}" Margin="{StaticResource spaceMargin}"
                                   IsChecked="{Binding UseCustomSteamFolder}" />
                             <TextBox x:Name="customSteamTxt" Text="{Binding CustomSteamFolder, UpdateSourceTrigger=LostFocus}"
                                  IsEnabled="{Binding UseCustomSteamFolder}" />
                         </StackPanel>
                         <DockPanel Margin="{StaticResource spaceMargin}">
-                            <Label Content="{lex:Loc CustomExeName}" />
+                            <Label Content="{lex:Loc CustomExeName}" ToolTip="{lex:Loc CustomExeNameInfo}" />
                             <Button x:Name="fakeExeNameExplainBtn" DockPanel.Dock="Right" Margin="8,0,0,0" Click="FakeExeNameExplainBtn_Click">
                                 <Image Source="{Binding QuestionMarkSource, Mode=OneTime}"
                                    Width="20" Height="20" Stretch="UniformToFill" />
                             </Button>
-                            <TextBox x:Name="fakeExeNameTxt" Text="{Binding FakeExeName, UpdateSourceTrigger=LostFocus}" MinWidth="200" />
+                            <TextBox x:Name="fakeExeNameTxt" Text="{Binding FakeExeName, UpdateSourceTrigger=LostFocus}" MinWidth="200"
+                                     ToolTip="{lex:Loc CustomExeNameInfo}" />
                         </DockPanel>
 
-                        <StackPanel Orientation="Horizontal" Margin="{StaticResource spaceMargin}">
+                        <StackPanel Orientation="Horizontal" Margin="{StaticResource spaceMargin}" ToolTip="{lex:Loc ProcessPriorityTip}">
                             <Label Content="{lex:Loc ProcessPriority}" ContentStringFormat="{}{0}:"/>
                             <ComboBox x:Name="ProcessPriorityComboBox" Margin="10,0,0,0" SelectedIndex="{Binding ProcessPriorityIndex}" SelectionChanged="ProcessPriorityComboBox_OnSelectionChanged" />
                         </StackPanel>
 
-                        <StackPanel Orientation="Horizontal" Margin="{StaticResource spaceMargin}">
+                        <StackPanel Orientation="Horizontal" Margin="{StaticResource spaceMargin}" ToolTip="{lex:Loc AbsDisplayMonitorTip}">
                             <Label Content="{lex:Loc MainWin.AbsDisplayMonitor}" ContentStringFormat="{}{0}:" />
                             <ComboBox ItemsSource="{Binding AbsMonitorChoices}" DisplayMemberPath="DisplayItemString" SelectedValuePath="EDID"
                                       SelectedValue="{Binding AbsMonitorSettingEDID}" Margin="10,0,0,0">
@@ -434,15 +446,15 @@
                                     <TextBlock Text="{lex:Loc ProgramFolder}" TextDecorations="Underline" Foreground="{DynamicResource AccentColor}" Cursor="Hand" />
                                 </Button>
                                 <Button x:Name="controlPanelBtn" BorderThickness="0" Margin="0,0,4,4" Background="{x:Null}" BorderBrush="{x:Null}"
-                                    Style="{StaticResource NoBGHoverBtn}" Click="ControlPanelBtn_Click" >
+                                    Style="{StaticResource NoBGHoverBtn}" Click="ControlPanelBtn_Click" ToolTip="{lex:Loc ControlPanelTip}" >
                                     <TextBlock Text="{lex:Loc ControlPanel}" TextDecorations="Underline" Foreground="{DynamicResource AccentColor}" Cursor="Hand" />
                                 </Button>
                                 <Button x:Name="html5GameBtn" BorderThickness="0" Margin="0,0,4,4" Background="{x:Null}" BorderBrush="{x:Null}"
-                                    Style="{StaticResource NoBGHoverBtn}" Click="Html5GameBtn_Click" >
+                                    Style="{StaticResource NoBGHoverBtn}" Click="Html5GameBtn_Click" ToolTip="{lex:Loc GamepadTestTip}" >
                                     <TextBlock Text="{lex:Loc GamepadTest}" TextDecorations="Underline" Foreground="{DynamicResource AccentColor}" Cursor="Hand" />
                                 </Button>
                                 <Button x:Name="xinputCheckerBtn" BorderThickness="0" Margin="0,0,4,4" Background="{x:Null}" BorderBrush="{x:Null}"
-                                    Style="{StaticResource NoBGHoverBtn}" Click="XinputCheckerBtn_Click" >
+                                    Style="{StaticResource NoBGHoverBtn}" Click="XinputCheckerBtn_Click" ToolTip="{lex:Loc XInputCheckerTip}" >
                                     <TextBlock Text="{lex:Loc XInputChecker}" TextDecorations="Underline" Foreground="{DynamicResource AccentColor}" Cursor="Hand" />
                                 </Button>
                                 <Button x:Name="hidHideBtn" BorderThickness="0" Margin="0,0,4,4" Background="{x:Null}" BorderBrush="{x:Null}"
@@ -466,7 +478,8 @@
                             </WrapPanel>
                         </GroupBox>
 
-                        <Button x:Name="deviceOptionSettingsBtn" MaxWidth="140" HorizontalAlignment="Center" Content="{lex:Loc DeviceOptions}" Click="DeviceOptionSettingsBtn_Click" />
+                        <Button x:Name="deviceOptionSettingsBtn" MaxWidth="140" HorizontalAlignment="Center" Content="{lex:Loc DeviceOptions}" Click="DeviceOptionSettingsBtn_Click"
+                                ToolTip="{lex:Loc DeviceOptionsTip}" />
                     </WrapPanel>
                 </ScrollViewer>
 

@@ -770,4 +770,73 @@ La page de la version va s'ouvrir pour télécharger la nouvelle version.</value
   <data name="UpdaterWin.ChecksumMismatch" xml:space="preserve">
     <value>l'installeur téléchargé est abîmé (son empreinte SHA-256 ne correspond pas).</value>
   </data>
+  <data name="HideDS4ControllerTip" xml:space="preserve">
+    <value>Ouvre les manettes en mode exclusif : les jeux et les autres programmes ne voient plus que la manette virtuelle créée par DS4Windows, ce qui évite les doubles entrées. Les programmes qui utilisent déjà la manette (Steam, navigateur…) doivent être fermés avant. Changer cette option redémarre les manettes.</value>
+  </data>
+  <data name="RunAsProgramTip" xml:space="preserve">
+    <value>Lance DS4Windows via un raccourci dans le dossier Démarrage de Windows, avec les droits utilisateur normaux.</value>
+  </data>
+  <data name="RunAsTaskTip" xml:space="preserve">
+    <value>Lance DS4Windows à l'ouverture de session via une tâche planifiée avec les droits administrateur, sans invite UAC. Créer la tâche nécessite de lancer DS4Windows en administrateur.</value>
+  </data>
+  <data name="DisconnectFromBtWhenStoppingTip" xml:space="preserve">
+    <value>Éteint les manettes connectées en Bluetooth quand DS4Windows s'arrête (bouton Arrêter ou fermeture du programme). Les manettes en charge restent allumées.</value>
+  </data>
+  <data name="FlashLightbarAtHighLatencyTip" xml:space="preserve">
+    <value>Fait clignoter la barre lumineuse en rouge quand le délai d'entrée d'une manette atteint la valeur indiquée, en millisecondes. Pratique pour repérer une connexion Bluetooth faible.</value>
+  </data>
+  <data name="IconChoiceTip" xml:space="preserve">
+    <value>Icône affichée dans la zone de notification. Batterie affiche le niveau de batterie de la manette connectée.</value>
+  </data>
+  <data name="AppThemeTip" xml:space="preserve">
+    <value>Défaut suit le mode clair ou sombre choisi pour les applications dans les paramètres de Windows.</value>
+  </data>
+  <data name="CheckEveryTip" xml:space="preserve">
+    <value>Délai minimum entre deux vérifications automatiques. La vérification a lieu au démarrage de DS4Windows, seulement si ce délai s'est écoulé depuis la précédente. 0 désactive la vérification automatique.</value>
+  </data>
+  <data name="EnableOscServerTip" xml:space="preserve">
+    <value>Permet à d'autres programmes de piloter les manettes en envoyant des messages OSC (/ds4windows/&lt;manette&gt;/…) sur ce port UDP.</value>
+  </data>
+  <data name="EnableInterpretingOscMonitoringTip" xml:space="preserve">
+    <value>Accepte aussi les messages du service de surveillance (/ds4windows/monitor/…) comme des commandes : un DS4Windows peut ainsi reproduire les manettes d'un autre.</value>
+  </data>
+  <data name="EnableOscSenderTip" xml:space="preserve">
+    <value>Envoie l'état des manettes (boutons, sticks, gâchettes, batterie, connexion) sous forme de messages OSC à l'adresse et au port indiqués à droite.</value>
+  </data>
+  <data name="UdpServerTip" xml:space="preserve">
+    <value>Partage les manettes, capteurs de mouvement compris, avec les émulateurs compatibles avec le protocole DSU (Cemuhook), comme Cemu, Dolphin ou Yuzu. L'adresse et le port sont ceux sur lesquels le serveur écoute.</value>
+  </data>
+  <data name="UdpSmoothingTip" xml:space="preserve">
+    <value>Lisse les données de mouvement envoyées par le serveur UDP avec un filtre 1€ pour réduire les tremblements.</value>
+  </data>
+  <data name="OneEuroMinCutoffTip" xml:space="preserve">
+    <value>Une valeur plus basse lisse davantage quand la manette bouge peu, mais ajoute du retard sur les mouvements lents.</value>
+  </data>
+  <data name="OneEuroBetaTip" xml:space="preserve">
+    <value>Une valeur plus haute réduit le retard sur les mouvements rapides, mais laisse passer plus de tremblements.</value>
+  </data>
+  <data name="UseCustomSteamFolderTip" xml:space="preserve">
+    <value>Dossier Steam parcouru par Ajouter des jeux Steam dans l'onglet Auto Profiles. Utile seulement si Steam n'est pas installé dans son dossier par défaut.</value>
+  </data>
+  <data name="ProcessPriorityTip" xml:space="preserve">
+    <value>Priorité Windows du processus DS4Windows. Une priorité plus haute peut réduire le délai d'entrée quand le PC est chargé. Évitez RealTime, qui peut rendre le système lent à répondre.</value>
+  </data>
+  <data name="AbsDisplayMonitorTip" xml:space="preserve">
+    <value>Écran utilisé par les modes souris absolue (souris absolue du pavé tactile et assignations en souris absolue). All Monitors utilise tout le bureau.</value>
+  </data>
+  <data name="LangPackTip" xml:space="preserve">
+    <value>Langue de l'interface. Le changement prend effet après le redémarrage de DS4Windows.</value>
+  </data>
+  <data name="ControlPanelTip" xml:space="preserve">
+    <value>Ouvre le panneau Contrôleurs de jeu de Windows (joy.cpl).</value>
+  </data>
+  <data name="GamepadTestTip" xml:space="preserve">
+    <value>Ouvre gamepad-tester.com dans le navigateur pour tester les manettes vues par Windows.</value>
+  </data>
+  <data name="XInputCheckerTip" xml:space="preserve">
+    <value>Liste les manettes XInput (type Xbox) que Windows voit actuellement, pour vérifier la manette virtuelle.</value>
+  </data>
+  <data name="DeviceOptionsTip" xml:space="preserve">
+    <value>Options par type de manette : manettes prises en charge, comportement des LED, association des Joy-Con…</value>
+  </data>
 </root>

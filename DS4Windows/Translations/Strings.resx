@@ -1504,4 +1504,73 @@ The release page will open so you can download the new version.</value>
   <data name="UpdaterWin.ChecksumMismatch" xml:space="preserve">
     <value>the downloaded installer is damaged (its SHA-256 checksum does not match).</value>
   </data>
+  <data name="HideDS4ControllerTip" xml:space="preserve">
+    <value>Opens the controllers in exclusive mode so games and other programs only see the virtual controller created by DS4Windows, which avoids double input. Programs already using the controller (Steam, browser…) must be closed first. Changing this option restarts the controllers.</value>
+  </data>
+  <data name="RunAsProgramTip" xml:space="preserve">
+    <value>Starts DS4Windows through a shortcut in the Windows Startup folder, with normal user rights.</value>
+  </data>
+  <data name="RunAsTaskTip" xml:space="preserve">
+    <value>Starts DS4Windows at logon through a scheduled task with administrator rights, without a UAC prompt. Creating the task requires running DS4Windows as administrator.</value>
+  </data>
+  <data name="DisconnectFromBtWhenStoppingTip" xml:space="preserve">
+    <value>Turns off the controllers connected over Bluetooth when DS4Windows stops (Stop button or closing the program). Controllers that are charging stay on.</value>
+  </data>
+  <data name="FlashLightbarAtHighLatencyTip" xml:space="preserve">
+    <value>Flashes the lightbar red when a controller's input delay reaches the value set here, in milliseconds. Useful to spot a weak Bluetooth connection.</value>
+  </data>
+  <data name="IconChoiceTip" xml:space="preserve">
+    <value>Icon shown in the notification area. Battery shows the battery level of the connected controller.</value>
+  </data>
+  <data name="AppThemeTip" xml:space="preserve">
+    <value>Default follows the light or dark mode chosen for apps in the Windows settings.</value>
+  </data>
+  <data name="CheckEveryTip" xml:space="preserve">
+    <value>Minimum time between two automatic checks. The check runs when DS4Windows starts, only if this much time has passed since the previous one. 0 turns automatic checks off.</value>
+  </data>
+  <data name="EnableOscServerTip" xml:space="preserve">
+    <value>Lets other programs drive the controllers by sending OSC messages (/ds4windows/&lt;controller&gt;/…) to this UDP port.</value>
+  </data>
+  <data name="EnableInterpretingOscMonitoringTip" xml:space="preserve">
+    <value>Also accepts the messages of the monitoring service (/ds4windows/monitor/…) as commands, so one DS4Windows can mirror the controllers of another.</value>
+  </data>
+  <data name="EnableOscSenderTip" xml:space="preserve">
+    <value>Sends the state of the controllers (buttons, sticks, triggers, battery, connection) as OSC messages to the address and port on the right.</value>
+  </data>
+  <data name="UdpServerTip" xml:space="preserve">
+    <value>Shares the controllers, motion sensors included, with emulators that support the DSU (Cemuhook) protocol, such as Cemu, Dolphin or Yuzu. The address and port are the ones the server listens on.</value>
+  </data>
+  <data name="UdpSmoothingTip" xml:space="preserve">
+    <value>Smooths the motion data sent by the UDP server with a 1€ filter to reduce jitter.</value>
+  </data>
+  <data name="OneEuroMinCutoffTip" xml:space="preserve">
+    <value>Lower values smooth more when the controller barely moves, but add lag on slow movements.</value>
+  </data>
+  <data name="OneEuroBetaTip" xml:space="preserve">
+    <value>Higher values reduce lag on fast movements, but let more jitter through.</value>
+  </data>
+  <data name="UseCustomSteamFolderTip" xml:space="preserve">
+    <value>Steam folder scanned by Add Steam Games in the Auto Profiles tab. Only needed when Steam is not installed in its default folder.</value>
+  </data>
+  <data name="ProcessPriorityTip" xml:space="preserve">
+    <value>Windows priority of the DS4Windows process. A higher priority can reduce input delay when the PC is busy. Avoid RealTime, which can make the system unresponsive.</value>
+  </data>
+  <data name="AbsDisplayMonitorTip" xml:space="preserve">
+    <value>Screen used by the absolute mouse modes (touchpad absolute mouse and absolute mouse mappings). All Monitors uses the whole desktop.</value>
+  </data>
+  <data name="LangPackTip" xml:space="preserve">
+    <value>Language of the interface. The change takes effect after restarting DS4Windows.</value>
+  </data>
+  <data name="ControlPanelTip" xml:space="preserve">
+    <value>Opens the Windows Game Controllers panel (joy.cpl).</value>
+  </data>
+  <data name="GamepadTestTip" xml:space="preserve">
+    <value>Opens gamepad-tester.com in your browser to test the controllers that Windows sees.</value>
+  </data>
+  <data name="XInputCheckerTip" xml:space="preserve">
+    <value>Lists the XInput (Xbox type) controllers that Windows currently sees, to check the virtual controller.</value>
+  </data>
+  <data name="DeviceOptionsTip" xml:space="preserve">
+    <value>Options per controller type: supported controllers, LED behavior, Joy-Con pairing…</value>
+  </data>
 </root>
