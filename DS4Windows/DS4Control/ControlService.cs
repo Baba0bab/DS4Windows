@@ -99,6 +99,13 @@ namespace DS4Windows
         private DateTime watchdogNextScanUtc = DateTime.MinValue;
         private string watchdogLastError = string.Empty;
 
+        // Retries starting the service when ViGEmBus is missing or not ready
+        // yet (Windows startup, resume from sleep, driver being updated)
+        private const int VIGEM_RETRY_MAX_ATTEMPTS = 20;
+        private readonly object vigemRetryLock = new object();
+        private CancellationTokenSource vigemRetryCts;
+        private string lastViGEmFailureMessage;
+
         private HashSet<string> hidDeviceHidingAffectedDevs = new HashSet<string>();
         private HashSet<string> hidDeviceHidingExemptedDevs = new HashSet<string>();
         private bool hidDeviceHidingForced = false;
@@ -630,6 +637,7 @@ namespace DS4Windows
             eventDispatchThread = null;
 
             StopWatchdog();
+            CancelViGEmRetry();
             elevatedDeviceHelper.Dispose();
         }
 
@@ -1744,6 +1752,7 @@ namespace DS4Windows
                 }
 
                 ReleaseUnassignedDevices();
+                lastViGEmFailureMessage = null;
                 running = true;
                 StartWatchdog();
 
@@ -1783,8 +1792,15 @@ namespace DS4Windows
                     logMessage = "Could not connect to ViGEmBus. Please check the status of the System device in Device Manager and if Visual C++ 2017 Redistributable is installed.";
                 }
 
-                LogDebug(logMessage);
-                AppLogger.LogToTray(logMessage);
+                // Repeated attempts would write the same message over and over
+                if (logMessage != lastViGEmFailureMessage)
+                {
+                    lastViGEmFailureMessage = logMessage;
+                    LogDebug(logMessage);
+                    AppLogger.LogToTray(logMessage);
+                }
+
+                ScheduleViGEmRetry();
             }
 
             inServiceTask = false;
@@ -2159,6 +2175,98 @@ namespace DS4Windows
                     LogDebug($"No free slot for controller {mac}. It was disconnected from DS4Windows", true);
                     DS4Devices.RemoveDevice(device);
                 }
+            }
+        }
+
+        private void ScheduleViGEmRetry()
+        {
+            lock (vigemRetryLock)
+            {
+                if (vigemRetryCts != null)
+                {
+                    // Already waiting. This is the retry loop calling Start again
+                    return;
+                }
+
+                vigemRetryCts = new CancellationTokenSource();
+                CancellationToken token = vigemRetryCts.Token;
+                Task retryTask = Task.Run(() => ViGEmRetryLoop(token));
+                Util.LogAssistBackgroundTask(retryTask);
+            }
+        }
+
+        private void CancelViGEmRetry()
+        {
+            lock (vigemRetryLock)
+            {
+                vigemRetryCts?.Cancel();
+            }
+        }
+
+        private async Task ViGEmRetryLoop(CancellationToken token)
+        {
+            try
+            {
+                for (int attempt = 0; attempt < VIGEM_RETRY_MAX_ATTEMPTS && !token.IsCancellationRequested; attempt++)
+                {
+                    await Task.Delay(ConnectionHelpers.NextRescanDelay(attempt), token);
+                    if (running || inServiceTask)
+                    {
+                        // Started some other way (the user pressed Start, for example)
+                        if (running)
+                        {
+                            return;
+                        }
+
+                        continue;
+                    }
+
+                    Global.RefreshViGEmBusInfo();
+                    if (!Global.IsRunningSupportedViGEmBus() || !CanConnectToViGEm())
+                    {
+                        continue;
+                    }
+
+                    LogDebug("ViGEmBus is available now. Starting again");
+                    Start(showlog: false);
+                    if (running)
+                    {
+                        return;
+                    }
+                }
+
+                if (!token.IsCancellationRequested)
+                {
+                    LogDebug("ViGEmBus is still not available. Install or repair it, then press Start", true);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+            }
+            finally
+            {
+                lock (vigemRetryLock)
+                {
+                    vigemRetryCts?.Dispose();
+                    vigemRetryCts = null;
+                }
+            }
+        }
+
+        /// <summary>
+        /// Try the connection to ViGEmBus without starting the service, so a bus that is
+        /// not ready yet does not trigger a failing start every time
+        /// </summary>
+        private static bool CanConnectToViGEm()
+        {
+            try
+            {
+                using ViGEmClient client = new ViGEmClient();
+                return true;
+            }
+            catch (Exception)
+            {
+                return false;
             }
         }
 

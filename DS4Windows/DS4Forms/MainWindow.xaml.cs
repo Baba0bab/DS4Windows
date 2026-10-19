@@ -55,6 +55,8 @@ namespace DS4WinWPF.DS4Forms
         private const int DEFAULT_PROFILE_EDITOR_HEIGHT = 650;
 
         private const int POWER_RESUME = 7;
+        // Sent on every wake up. POWER_RESUME is only sent when the user wakes the PC
+        private const int POWER_RESUME_AUTOMATIC = 18;
         private const int POWER_SUSPEND = 4;
 
         private MainWindowsViewModel mainWinVM;
@@ -68,6 +70,7 @@ namespace DS4WinWPF.DS4Forms
         private bool showAppInTaskbar = false;
         private ManagementEventWatcher managementEvWatcher;
         private bool wasrunning = false;
+        private readonly object powerStateLock = new object();
         private AutoProfileHolder autoProfileHolder;
         private NonFormTimer hotkeysTimer;
         private NonFormTimer autoProfilesTimer;
@@ -460,13 +463,21 @@ Suspend support not enabled.", true);
             {
                 // Wakeup from Suspend
                 case POWER_RESUME:
+                case POWER_RESUME_AUTOMATIC:
                     {
                         DS4LightBar.shuttingdown = false;
                         App.rootHub.suspending = false;
 
-                        if (wasrunning)
+                        // Both resume events can arrive. Only the first one restarts the service
+                        bool restartService;
+                        lock (powerStateLock)
                         {
+                            restartService = wasrunning;
                             wasrunning = false;
+                        }
+
+                        if (restartService)
+                        {
                             Dispatcher.Invoke(() =>
                             {
                                 StartStopBtn.IsEnabled = false;
@@ -481,7 +492,18 @@ Suspend support not enabled.", true);
                             //Task startupTask = Task.Run(() =>
                             Task startupTask = Task.Delay(5000).ContinueWith(t =>
                             {
-                                App.rootHub.Start();
+                                try
+                                {
+                                    App.rootHub.Start();
+                                }
+                                catch (Exception ex)
+                                {
+                                    Program.rootHub.LogDebug($"Could not start after waking up: {ex.Message}", true);
+                                    Dispatcher.Invoke(() =>
+                                    {
+                                        StartStopBtn.IsEnabled = true;
+                                    });
+                                }
                             });
 
                             // Log exceptions that might occur
@@ -503,8 +525,13 @@ Suspend support not enabled.", true);
                             //    StartStopBtn.IsEnabled = false;
                             //});
 
+                            // Remember before stopping so a failing Stop does not lose the request
+                            lock (powerStateLock)
+                            {
+                                wasrunning = true;
+                            }
+
                             App.rootHub.Stop(immediateUnplug: true);
-                            wasrunning = true;
 
                             Thread.Sleep(1000);
                         }
