@@ -303,8 +303,14 @@ namespace DS4Windows
 
         public static string GetOSReleaseId()
         {
-            string releaseId =
-                Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion", "ReleaseId", "").ToString();
+            const string versionKey = @"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion";
+
+            string releaseId = Registry.GetValue(versionKey, "DisplayVersion", "")?.ToString();
+            if (string.IsNullOrEmpty(releaseId))
+            {
+                releaseId = Registry.GetValue(versionKey, "ReleaseId", "")?.ToString() ?? "";
+            }
+
             return releaseId;
         }
 
