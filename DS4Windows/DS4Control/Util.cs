@@ -289,8 +289,15 @@ namespace DS4Windows
 
         public static string GetOSProductName()
         {
-            string productName =
-                Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion", "ProductName", "").ToString();
+            const string versionKey = @"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion";
+            string productName = Registry.GetValue(versionKey, "ProductName", "")?.ToString() ?? "";
+
+            string currentBuild = Registry.GetValue(versionKey, "CurrentBuild", "")?.ToString();
+            if (int.TryParse(currentBuild, out int build) && build >= 22000 && productName.StartsWith("Windows 10", StringComparison.Ordinal))
+            {
+                productName = "Windows 11" + productName.Substring("Windows 10".Length);
+            }
+
             return productName;
         }
 
