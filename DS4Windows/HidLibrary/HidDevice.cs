@@ -52,6 +52,13 @@ namespace DS4Windows
             try
             {
                 using var hidHandle = OpenHandle(_devicePath, false, enumerate: true);
+                if (hidHandle.IsInvalid)
+                {
+                    // Attributes and capabilities stay empty. Keep the reason
+                    // so a supported controller that cannot be queried is not silent
+                    EnumerationOpenFailed = true;
+                    LastOpenError = Marshal.GetLastPInvokeError();
+                }
 
                 _deviceAttributes = GetDeviceAttributes(hidHandle);
                 _deviceCapabilities = GetDeviceCapabilities(hidHandle);
@@ -72,6 +79,15 @@ namespace DS4Windows
         public HidDeviceAttributes Attributes { get { return _deviceAttributes; } }
         public string DevicePath { get { return _devicePath; } }
         public string ParentPath { get => _parentPath; }
+        /// <summary>
+        /// True when the read-only query handle used during enumeration could not
+        /// be opened, so the vendor, product and usage values are not available
+        /// </summary>
+        public bool EnumerationOpenFailed { get; private set; }
+        /// <summary>
+        /// Win32 error of the last failed attempt to open the device
+        /// </summary>
+        public int LastOpenError { get; private set; }
 
         public override string ToString()
         {
@@ -94,6 +110,10 @@ namespace DS4Windows
                     {
                         current?.Dispose();
                         SafeReadHandle = OpenHandle(_devicePath, exclusive, enumerate: false);
+                        if (SafeReadHandle.IsInvalid)
+                        {
+                            LastOpenError = Marshal.GetLastPInvokeError();
+                        }
                     }
                 }
                 catch (Exception exception)

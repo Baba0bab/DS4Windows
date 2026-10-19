@@ -9,6 +9,7 @@ namespace DS4Windows
     {
         private const int HID_USAGE_JOYSTICK = 0x04;
         private const int HID_USAGE_GAMEPAD = 0x05;
+        private const int ERROR_ACCESS_DENIED = 5;
         private static Guid _hidClassGuid = Guid.Empty;
 
         public static bool IsConnected(string devicePath)
@@ -43,7 +44,7 @@ namespace DS4Windows
                                                                                   productIds.Contains(x.Attributes.ProductId));
         }
 
-        public static IEnumerable<HidDevice> EnumerateDS4(VidPidInfo[] devInfo)
+        public static IEnumerable<HidDevice> EnumerateDS4(VidPidInfo[] devInfo, ScanReport report = null)
         {
             int iEnumeratedDevCount = 0;
             List<HidDevice> foundDevs = new List<HidDevice>();
@@ -53,9 +54,39 @@ namespace DS4Windows
             //for (int i = 0, len = temp.Count(); i < len; i++)
             {
                 DeviceInfo x = devEnum.Current;
-                //DeviceInfo x = temp.ElementAt(i);               
-                HidDevice tempDev = new HidDevice(x.Path, x.Description, x.Parent);
+                //DeviceInfo x = temp.ElementAt(i);
                 iEnumeratedDevCount++;
+                if (report != null) report.HidInterfaces++;
+
+                // The id in the path tells if this is a supported controller even
+                // when the interface cannot be opened and queried
+                string pathModel = null;
+                if (ConnectionHelpers.TryParseVidPid(x.Path, out int pathVid, out int pathPid))
+                {
+                    pathModel = devInfo.FirstOrDefault(i => i.vid == pathVid && i.pid == pathPid)?.name;
+                }
+
+                HidDevice tempDev;
+                try
+                {
+                    tempDev = new HidDevice(x.Path, x.Description, x.Parent);
+                }
+                catch (Exception ex)
+                {
+                    // One unreadable interface must not hide the others
+                    if (pathModel != null && report != null)
+                    {
+                        report.OpenFailures.Add(new OpenFailure { Path = x.Path, Name = pathModel, Error = 0 });
+                    }
+
+                    if (Global.DeviceOptions.VerboseLogMessages)
+                    {
+                        AppLogger.LogToGui($"HID#{iEnumeratedDevCount} cannot be queried: {ex.Message}  Path={x.Path}", false);
+                    }
+
+                    continue;
+                }
+
                 bool found = false;
                 for (int j = 0; !found && j < devInfoLen; j++)
                 {
@@ -68,6 +99,36 @@ namespace DS4Windows
                     {
                         found = true;
                         foundDevs.Add(tempDev);
+                    }
+                }
+
+                if (report != null)
+                {
+                    if (found)
+                    {
+                        report.Supported++;
+                        report.SupportedNames.Add(pathModel ?? tempDev.Description ?? "controller");
+                    }
+                    else if (pathModel != null)
+                    {
+                        if (tempDev.EnumerationOpenFailed)
+                        {
+                            OpenFailure failure = new OpenFailure { Path = x.Path, Name = pathModel, Error = tempDev.LastOpenError };
+                            if (failure.Error == ERROR_ACCESS_DENIED)
+                            {
+                                report.AccessDenied.Add(failure);
+                                report.IgnoredPaths.Add(x.Path);
+                            }
+                            else
+                            {
+                                report.OpenFailures.Add(failure);
+                            }
+                        }
+                        else
+                        {
+                            // Same vendor and product but not a gamepad interface
+                            report.IgnoredPaths.Add(x.Path);
+                        }
                     }
                 }
 

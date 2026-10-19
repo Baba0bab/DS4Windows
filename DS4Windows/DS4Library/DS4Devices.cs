@@ -22,6 +22,7 @@ using System.Diagnostics;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Security.Principal;
+using System.Text;
 using System.Text.RegularExpressions;
 using DS4Windows.InputDevices;
 
@@ -137,6 +138,12 @@ namespace DS4Windows
             new Dictionary<string, DateTime>();
         private const int DISABLED_RECOVERY_COOLDOWN_SECONDS = 30;
         private const int ENABLE_ATTEMPTS = 3;
+
+        // Result of the last scan. Interfaces that were examined and deliberately not used
+        // (virtual device, disabled type, not a gamepad) are not worth rescanning
+        private static HashSet<string> ignoredPaths = new HashSet<string>();
+        // Summary line of the last scan that was logged
+        private static string lastScanSummary = null;
         public static event RequestElevationDelegate RequestElevation;
         public static PrepareInitDelegate PrepareDS4Init = null;
         public static PrepareInitDelegate PostDS4Init = null;
@@ -249,60 +256,177 @@ namespace DS4Windows
         // Enumerates ds4 controllers in the system
         public static void findControllers()
         {
-            lock (Devices)
+            ScanReport report = new ScanReport();
+            try
             {
-                // A controller left disabled by an interrupted disable/enable
-                // cycle exposes no HID interface, so it can never be found below
-                RecoverDisabledControllers();
-
-                IEnumerable<HidDevice> hDevices = HidDevices.EnumerateDS4(knownDevices);
-                hDevices = hDevices.Where(d =>
+                lock (Devices)
                 {
-                    VidPidInfo metainfo = knownDevices.Single(x => x.vid == d.Attributes.VendorId &&
-                        x.pid == d.Attributes.ProductId);
-                    return PreparePendingDevice(d, metainfo);
-                });
+                    ScanForControllers(report);
+                }
+            }
+            catch (Exception ex)
+            {
+                // Callers carry on and the next scan tries again
+                report.Errors++;
+                AppLogger.LogToGui($"Controller scan failed: {ex.Message}", true);
+            }
 
-                hDevices = hDevices.Where(IsRealDS4).Select(dev => dev);
+            LogScanSummary(report);
+        }
 
-                    //hDevices = from dev in hDevices where IsRealDS4(dev) select dev;
-                // Sort Bluetooth first in case USB is also connected on the same controller.
-                hDevices = hDevices.OrderBy<HidDevice, ConnectionType>((HidDevice d) =>
+        private static void ScanForControllers(ScanReport report)
+        {
+            // A controller left disabled by an interrupted disable/enable
+            // cycle exposes no HID interface, so it can never be found below
+            RecoverDisabledControllers();
+
+            // Every device is handled on its own so that a single misbehaving
+            // HID interface cannot hide the controllers that come after it
+            List<HidDevice> candidates = new List<HidDevice>();
+            foreach (HidDevice device in HidDevices.EnumerateDS4(knownDevices, report))
+            {
+                try
                 {
-                    // Need VidPidInfo instance to get CheckConnectionDelegate and
-                    // check the connection type
-                    VidPidInfo metainfo = knownDevices.Single(x => x.vid == d.Attributes.VendorId &&
-                        x.pid == d.Attributes.ProductId);
-
-                    //return DS4Device.HidConnectionType(d);
-                    return metainfo.checkConnection(d);
-                });
-
-                List<HidDevice> tempList = hDevices.ToList();
-                purgeHiddenExclusiveDevices();
-                tempList.AddRange(DisabledDevices);
-                int devCount = tempList.Count();
-                string devicePlural = "device" + (devCount == 0 || devCount > 1 ? "s" : "");
-                //Log.LogToGui("Found " + devCount + " possible " + devicePlural + ". Examining " + devicePlural + ".", false);
-
-                for (int i = 0; i < devCount; i++)
-                //foreach (HidDevice hDevice in hDevices)
-                {
-                    HidDevice hDevice = tempList[i];
-                    try
+                    VidPidInfo metainfo = knownDevices.FirstOrDefault(x => x.vid == device.Attributes.VendorId &&
+                        x.pid == device.Attributes.ProductId);
+                    if (metainfo == null)
                     {
-                        if (!TryOpenAndAddDevice(hDevice))
-                        {
-                            ReleaseUnusedDevice(hDevice);
-                        }
+                        continue;
                     }
-                    catch (Exception ex)
+
+                    if (PreparePendingDevice != null && !PreparePendingDevice(device, metainfo))
                     {
-                        AppLogger.LogToGui($"Failed to initialize HID device {hDevice.DevicePath}: {ex.Message}", true);
+                        report.SkippedBySetting++;
+                        report.IgnoredPaths.Add(device.DevicePath);
+                        continue;
+                    }
+
+                    if (!IsRealDS4(device))
+                    {
+                        report.SkippedVirtual++;
+                        report.IgnoredPaths.Add(device.DevicePath);
+                        continue;
+                    }
+
+                    candidates.Add(device);
+                }
+                catch (Exception ex)
+                {
+                    report.Errors++;
+                    AppLogger.LogToGui($"Skipping HID device {device.DevicePath}: {ex.Message}", true);
+                }
+            }
+
+            // Sort Bluetooth first in case USB is also connected on the same controller.
+            List<HidDevice> tempList = candidates.OrderBy(GetConnectionTypeOrDefault).ToList();
+            purgeHiddenExclusiveDevices();
+            tempList.AddRange(DisabledDevices);
+
+            foreach (HidDevice hDevice in tempList)
+            {
+                if (DevicePaths.Contains(hDevice.DevicePath))
+                {
+                    report.AlreadyTracked++;
+                    continue;
+                }
+
+                try
+                {
+                    if (!TryOpenAndAddDevice(hDevice, report))
+                    {
                         ReleaseUnusedDevice(hDevice);
                     }
                 }
+                catch (Exception ex)
+                {
+                    report.Errors++;
+                    AppLogger.LogToGui($"Failed to initialize HID device {hDevice.DevicePath}: {ex.Message}", true);
+                    ReleaseUnusedDevice(hDevice);
+                }
             }
+
+            ignoredPaths = report.IgnoredPaths;
+        }
+
+        private static ConnectionType GetConnectionTypeOrDefault(HidDevice device)
+        {
+            try
+            {
+                // Need VidPidInfo instance to get CheckConnectionDelegate and
+                // check the connection type
+                VidPidInfo metainfo = knownDevices.First(x => x.vid == device.Attributes.VendorId &&
+                    x.pid == device.Attributes.ProductId);
+                return metainfo.checkConnection(device);
+            }
+            catch (Exception)
+            {
+                return ConnectionType.USB;
+            }
+        }
+
+        /// <summary>
+        /// Write one line describing the scan, only when it differs from the last
+        /// one that was written. A periodic rescan therefore stays silent
+        /// </summary>
+        private static void LogScanSummary(ScanReport report)
+        {
+            List<OpenFailure> failures;
+            List<OpenFailure> heldByUs;
+            lock (Devices)
+            {
+                // Interfaces this process holds exclusively cannot be opened a second
+                // time. That is expected: they are controllers already in use
+                heldByUs = report.OpenFailures.Where(f => DevicePaths.Contains(f.Path) ||
+                    DisabledDevices.Any(d => d.DevicePath == f.Path)).ToList();
+                failures = report.OpenFailures.Except(heldByUs).ToList();
+            }
+
+            int supported = report.Supported + heldByUs.Count;
+            int alreadyConnected = report.AlreadyTracked + heldByUs.Count;
+            List<string> names = report.SupportedNames.Concat(heldByUs.Select(f => f.Name)).ToList();
+
+            StringBuilder detail = new StringBuilder();
+            detail.Append($", {supported} supported controller interface(s)");
+            if (names.Count > 0)
+            {
+                detail.Append(" (").Append(string.Join(", ", names.Distinct())).Append(')');
+            }
+
+            if (report.Added > 0)
+                detail.Append($", {report.Added} new: {string.Join(", ", report.AddedNames)}");
+            if (alreadyConnected > 0)
+                detail.Append($", {alreadyConnected} already connected");
+            if (report.SkippedBySetting > 0)
+                detail.Append($", {report.SkippedBySetting} skipped because this device type is turned off in the settings");
+            if (report.SkippedVirtual > 0)
+                detail.Append($", {report.SkippedVirtual} skipped as virtual device(s)");
+            if (report.SkippedDuplicate > 0)
+                detail.Append($", {report.SkippedDuplicate} skipped because the same controller is already connected another way");
+            if (report.AccessDenied.Count > 0)
+                detail.Append($", {report.AccessDenied.Count} refused by Windows (access denied)");
+            if (failures.Count > 0)
+            {
+                detail.Append($", {failures.Count} could not be opened, will retry: ");
+                detail.Append(string.Join("; ", failures.Select(f =>
+                    $"{f.Name} ({ConnectionHelpers.DescribeOpenError(f.Error)})")));
+            }
+
+            if (report.Errors > 0)
+                detail.Append($", {report.Errors} error(s)");
+
+            string summary = detail.ToString();
+            lock (Devices)
+            {
+                if (summary == lastScanSummary)
+                {
+                    return;
+                }
+
+                lastScanSummary = summary;
+            }
+
+            AppLogger.LogToGui($"Controller scan: {report.HidInterfaces} HID interfaces{summary}",
+                failures.Count > 0 || report.Errors > 0);
         }
 
         /// <summary>
@@ -327,14 +451,18 @@ namespace DS4Windows
         /// Open a HID device and register a new DS4Device instance for it
         /// </summary>
         /// <returns>True if the device is now in use (active or held in exclusive mode)</returns>
-        private static bool TryOpenAndAddDevice(HidDevice hDevice)
+        private static bool TryOpenAndAddDevice(HidDevice hDevice, ScanReport report)
         {
             VidPidInfo metainfo = knownDevices.Single(x => x.vid == hDevice.Attributes.VendorId &&
                 x.pid == hDevice.Attributes.ProductId);
 
             if (!metainfo.featureSet.HasFlag(VidPidFeatureSet.VendorDefinedDevice) &&
                 hDevice.Capabilities.UsagePage >= 0xFF00)
-                return false; // Ignore devices using Vendor-Defined HID Usage Pages (expected to ignore the Nacon Revolution Pro programming interface)
+            {
+                // Ignore devices using Vendor-Defined HID Usage Pages (expected to ignore the Nacon Revolution Pro programming interface)
+                report.IgnoredPaths.Add(hDevice.DevicePath);
+                return false;
+            }
             else if (DevicePaths.Contains(hDevice.DevicePath))
                 return true; // BT/USB endpoint already open once
 
@@ -373,6 +501,16 @@ namespace DS4Windows
                 // TODO in exclusive mode, try to hold both open when both are connected
                 if (isExclusiveMode && !hDevice.IsOpen)
                     hDevice.OpenDevice(false);
+
+                if (!hDevice.IsOpen)
+                {
+                    report.OpenFailures.Add(new OpenFailure
+                    {
+                        Path = hDevice.DevicePath,
+                        Name = metainfo.name,
+                        Error = hDevice.LastOpenError,
+                    });
+                }
             }
 
             if (hDevice.IsOpen)
@@ -427,6 +565,8 @@ namespace DS4Windows
                     {
                         // Using shared mode. Serial already exists. Ignore device
                         newdev = false;
+                        report.SkippedDuplicate++;
+                        report.IgnoredPaths.Add(hDevice.DevicePath);
                     }
                 }
 
@@ -437,6 +577,7 @@ namespace DS4Windows
                     if (ds4Device == null)
                     {
                         // No compatible device type was found. Skip
+                        report.IgnoredPaths.Add(hDevice.DevicePath);
                         return false;
                     }
 
@@ -452,12 +593,15 @@ namespace DS4Windows
                         deviceSerials.Add(serial);
                         serialDevices.Add(serial, ds4Device);
                         AppLogger.LogToGui($"{DS4WinWPF.Properties.Resources.FoundController} {ds4Device.getMacAddress()} ({ds4Device.getConnectionType()}) ({ds4Device.DisplayName}).",false);
+                        report.Added++;
+                        report.AddedNames.Add($"{ds4Device.DisplayName} ({ds4Device.getConnectionType()})");
                         return true;
                     }
                     else
                     {
                         // Initialization failed. Make sure no worker thread is left behind
                         ds4Device.StopUpdate();
+                        report.Errors++;
                     }
                 }
             }
@@ -506,6 +650,8 @@ namespace DS4Windows
                 deviceSerials.Clear();
                 DisabledDevices.Clear();
                 serialDevices.Clear();
+                ignoredPaths = new HashSet<string>();
+                lastScanSummary = null;
             }
         }
 
