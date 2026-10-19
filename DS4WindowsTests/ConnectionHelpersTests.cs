@@ -54,11 +54,55 @@ namespace DS4WindowsTests
         }
 
         [TestMethod]
+        public void ParsesBluetoothAddress()
+        {
+            Assert.IsTrue(ConnectionHelpers.TryParseBluetoothMac(
+                @"BTHENUM\{00001124-0000-1000-8000-00805F9B34FB}_VID&0002054C_PID&09CC\8&8B124E8&1&A45385F30F76_C00000000",
+                out string mac));
+            Assert.AreEqual("A4:53:85:F3:0F:76", mac);
+        }
+
+        [TestMethod]
+        public void RejectsInstanceIdWithoutAddress()
+        {
+            Assert.IsFalse(ConnectionHelpers.TryParseBluetoothMac(
+                @"HID\{00001124-0000-1000-8000-00805F9B34FB}_VID&0002054C_PID&09CC\9&61EBAA&2&0000",
+                out _));
+        }
+
+        [TestMethod]
+        public void OnlyDisabledAndFailedStartAreRecoverable()
+        {
+            Assert.IsTrue(ConnectionHelpers.IsRecoverableProblem(22));
+            Assert.IsTrue(ConnectionHelpers.IsRecoverableProblem(10));
+            Assert.IsFalse(ConnectionHelpers.IsRecoverableProblem(0));
+            Assert.IsFalse(ConnectionHelpers.IsRecoverableProblem(14));
+            Assert.IsFalse(ConnectionHelpers.IsRecoverableProblem(28));
+        }
+
+        [TestMethod]
+        public void ProblemDescriptionNamesTheCode()
+        {
+            StringAssert.Contains(ConnectionHelpers.DescribeProblem(22), "disabled");
+            StringAssert.Contains(ConnectionHelpers.DescribeProblem(22), "22");
+            StringAssert.Contains(ConnectionHelpers.DescribeProblem(999), "999");
+        }
+
+        [TestMethod]
         public void OpenErrorDescriptionIsReadable()
         {
             StringAssert.Contains(ConnectionHelpers.DescribeOpenError(32), "another application");
             StringAssert.Contains(ConnectionHelpers.DescribeOpenError(5), "access denied");
             StringAssert.Contains(ConnectionHelpers.DescribeOpenError(1234), "1234");
+        }
+
+        [TestMethod]
+        public void UnknownBluetoothAddressIsNotConnected()
+        {
+            // No radio, or no such device: must answer false without throwing
+            Assert.IsFalse(ConnectionHelpers.IsBluetoothDeviceConnected("00:00:00:00:00:01"));
+            Assert.IsFalse(ConnectionHelpers.IsBluetoothDeviceConnected(null));
+            Assert.IsFalse(ConnectionHelpers.IsBluetoothDeviceConnected("not a mac"));
         }
     }
 }

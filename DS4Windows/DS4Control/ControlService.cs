@@ -622,9 +622,18 @@ namespace DS4Windows
         {
             // Reuses a single elevated helper process so the UAC prompt
             // only shows once per session instead of on every connection
-            args.StatusCode = args.EnableOnly ?
-                elevatedDeviceHelper.EnableDevice(args.InstanceId) :
-                elevatedDeviceHelper.ReEnableDevice(args.InstanceId);
+            switch (args.Operation)
+            {
+                case ElevatedOperation.Enable:
+                    args.StatusCode = elevatedDeviceHelper.EnableDevice(args.InstanceId);
+                    break;
+                case ElevatedOperation.Restart:
+                    args.StatusCode = elevatedDeviceHelper.RestartDevice(args.InstanceId);
+                    break;
+                default:
+                    args.StatusCode = elevatedDeviceHelper.ReEnableDevice(args.InstanceId);
+                    break;
+            }
         }
 
         public void CheckHidHidePresence(string ExePath = "", string ExeName = "Autoprofile Exe", bool AddExe = true) // Default value for D4W Startup
@@ -1644,6 +1653,9 @@ namespace DS4Windows
                     loopControllers = true;
                     AssignInitialDevices();
 
+                    // Repairs a controller that Windows lists but that exposes no HID interface
+                    DS4Devices.RunHealthCheck();
+
                     eventDispatcher.Invoke(() =>
                     {
                         DS4Devices.findControllers();
@@ -1944,6 +1956,10 @@ namespace DS4Windows
         {
             if (running)
             {
+                // Done before taking the busy flag. Enabling a controller may wait for
+                // the user to accept an administrator prompt
+                DS4Devices.RunHealthCheck();
+
                 inServiceTask = true;
                 try
                 {

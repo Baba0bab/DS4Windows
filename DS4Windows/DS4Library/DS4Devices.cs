@@ -23,7 +23,7 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Security.Principal;
 using System.Text;
-using System.Text.RegularExpressions;
+using System.Threading;
 using DS4Windows.InputDevices;
 
 namespace DS4Windows
@@ -70,6 +70,16 @@ namespace DS4Windows
         }
     }
 
+    public enum ElevatedOperation
+    {
+        // Disable then enable the HID interface of a device that is running
+        ReEnable,
+        // Enable a device that is disabled
+        Enable,
+        // Disable then enable a device node whatever its state
+        Restart,
+    }
+
     public class RequestElevationArgs : EventArgs
     {
         public const int STATUS_SUCCESS = 0;
@@ -83,10 +93,9 @@ namespace DS4Windows
         }
         public string InstanceId { get => instanceId; }
         /// <summary>
-        /// Only enable the device (it is already disabled) instead of
-        /// disabling then enabling it
+        /// What the elevated helper should do with the device
         /// </summary>
-        public bool EnableOnly { get; set; }
+        public ElevatedOperation Operation { get; set; } = ElevatedOperation.ReEnable;
 
         public RequestElevationArgs(string instanceId)
         {
@@ -129,15 +138,21 @@ namespace DS4Windows
         // Keep instance of opened exclusive mode devices not in use (Charging while using BT connection)
         private static List<HidDevice> DisabledDevices = new List<HidDevice>();
         private static Stopwatch sw = new Stopwatch();
-        // HIDClass device setup class (not the HID device interface class)
-        private static readonly Guid hidSetupClassGuid = new Guid("745a17a0-74d3-11d0-b6fe-00a0c90f57da");
-        private static readonly Regex instanceVidPidRegex =
-            new Regex(@"VID[_&]([0-9A-F]{4,8})[_&]PID[_&]([0-9A-F]{4})", RegexOptions.IgnoreCase);
-        // Last time re-enabling a disabled controller was tried, per instance id
-        private static readonly Dictionary<string, DateTime> disabledRecoveryAttempts =
-            new Dictionary<string, DateTime>();
-        private const int DISABLED_RECOVERY_COOLDOWN_SECONDS = 30;
         private const int ENABLE_ATTEMPTS = 3;
+
+        // Controller health check state. Only touched while holding healthLock
+        private static readonly object healthLock = new object();
+        private const int NODE_RECOVERY_COOLDOWN_SECONDS = 30;
+        private const int BLUETOOTH_WITHOUT_HID_GRACE_SECONDS = 10;
+        // Last time a problem node was fixed, per "instance id#problem"
+        private static readonly Dictionary<string, DateTime> nodeRecoveryAttempts =
+            new Dictionary<string, DateTime>();
+        // Problems already written to the log, so a periodic check does not repeat them
+        private static readonly HashSet<string> reportedNodeIssues = new HashSet<string>();
+        // First time a connected Bluetooth controller was seen without a HID device, per address
+        private static readonly Dictionary<string, DateTime> bluetoothWithoutHidSince =
+            new Dictionary<string, DateTime>();
+        private static readonly HashSet<string> reportedBluetoothIssues = new HashSet<string>();
 
         // Result of the last scan. Interfaces that were examined and deliberately not used
         // (virtual device, disabled type, not a gamepad) are not worth rescanning
@@ -276,10 +291,6 @@ namespace DS4Windows
 
         private static void ScanForControllers(ScanReport report)
         {
-            // A controller left disabled by an interrupted disable/enable
-            // cycle exposes no HID interface, so it can never be found below
-            RecoverDisabledControllers();
-
             // Every device is handled on its own so that a single misbehaving
             // HID interface cannot hide the controllers that come after it
             List<HidDevice> candidates = new List<HidDevice>();
@@ -362,6 +373,11 @@ namespace DS4Windows
             {
                 return ConnectionType.USB;
             }
+        }
+
+        private static bool IsKnownVidPid(int vid, int pid)
+        {
+            return knownDevices.Any(x => x.vid == vid && x.pid == pid);
         }
 
         /// <summary>
@@ -753,121 +769,194 @@ namespace DS4Windows
         }
 
         /// <summary>
-        /// Find controllers that Windows reports as present but disabled, and
-        /// enable them again. A device left disabled has no HID interface, so
-        /// it is invisible to HID enumeration and would never reconnect, even
-        /// after restarting DS4Windows
+        /// Look for supported controllers that Windows knows about but that cannot
+        /// be used, and fix what can be fixed. Such a device may not expose any HID
+        /// interface, so the normal scan cannot see it and would never reconnect it,
+        /// even after restarting DS4Windows:
+        /// - a device disabled in Windows is enabled again
+        /// - a device that failed to start is restarted
+        /// - other Device Manager problems, and a Bluetooth controller that is
+        ///   connected without any HID device, are written to the log once
+        /// Safe to call often. Does nothing if another check is already running
         /// </summary>
-        private static void RecoverDisabledControllers()
+        public static void RunHealthCheck()
         {
-            List<string> disabledIds;
-            try
+            if (!Monitor.TryEnter(healthLock))
             {
-                disabledIds = FindDisabledControllers();
-            }
-            catch (Exception ex)
-            {
-                AppLogger.LogToGui($"Failed to look for disabled controllers: {ex.Message}", true);
                 return;
             }
 
-            DateTime now = DateTime.UtcNow;
-            foreach (string instanceId in disabledIds)
+            try
             {
-                if (disabledRecoveryAttempts.TryGetValue(instanceId, out DateTime lastAttempt) &&
-                    (now - lastAttempt).TotalSeconds < DISABLED_RECOVERY_COOLDOWN_SECONDS)
+                ControllerHealthScan scan;
+                try
+                {
+                    scan = ControllerHealth.Scan(IsKnownVidPid);
+                }
+                catch (Exception ex)
+                {
+                    if (reportedNodeIssues.Add("scan-error:" + ex.Message))
+                    {
+                        AppLogger.LogToGui($"Failed to inspect controller devices: {ex.Message}", true);
+                    }
+
+                    return;
+                }
+
+                DateTime now = DateTime.UtcNow;
+                CheckProblemNodes(scan, now);
+                CheckBluetoothWithoutHid(scan, now);
+            }
+            finally
+            {
+                Monitor.Exit(healthLock);
+            }
+        }
+
+        private static void CheckProblemNodes(ControllerHealthScan scan, DateTime now)
+        {
+            HashSet<string> currentKeys = new HashSet<string>();
+            foreach (ControllerNodeIssue issue in scan.ProblemNodes)
+            {
+                string key = $"{issue.InstanceId}#{issue.Problem}";
+                currentKeys.Add(key);
+                if (reportedNodeIssues.Add(key))
+                {
+                    AppLogger.LogToGui($"Controller device {issue.InstanceId}: " +
+                        ConnectionHelpers.DescribeProblem(issue.Problem), true);
+                }
+
+                // Only HID nodes are handled by the elevated helper
+                if (!ConnectionHelpers.IsRecoverableProblem(issue.Problem) ||
+                    !issue.InstanceId.StartsWith(@"HID\", StringComparison.OrdinalIgnoreCase))
                 {
                     continue;
                 }
 
-                disabledRecoveryAttempts[instanceId] = now;
-                AppLogger.LogToGui($"Controller {instanceId} is disabled in Windows. Enabling it again", true);
-
-                try
+                if (nodeRecoveryAttempts.TryGetValue(key, out DateTime lastAttempt) &&
+                    (now - lastAttempt).TotalSeconds < NODE_RECOVERY_COOLDOWN_SECONDS)
                 {
-                    bool enabled;
-                    if (Global.IsAdministrator())
-                    {
-                        enableDevice(instanceId);
-                        enabled = true;
-                    }
-                    else
-                    {
-                        RequestElevationArgs eleArgs = new RequestElevationArgs(instanceId) { EnableOnly = true };
-                        RequestElevation?.Invoke(eleArgs);
-                        enabled = eleArgs.StatusCode == RequestElevationArgs.STATUS_SUCCESS;
-                    }
-
-                    if (!enabled)
-                    {
-                        AppLogger.LogToGui($"Could not enable controller {instanceId}", true);
-                    }
+                    continue;
                 }
-                catch (Exception ex)
+
+                nodeRecoveryAttempts[key] = now;
+                RecoverNode(issue);
+            }
+
+            reportedNodeIssues.RemoveWhere(k => !k.StartsWith("scan-error:") && !currentKeys.Contains(k));
+            foreach (string staleKey in nodeRecoveryAttempts.Keys.ToList())
+            {
+                if (!currentKeys.Contains(staleKey) &&
+                    (now - nodeRecoveryAttempts[staleKey]).TotalSeconds >= NODE_RECOVERY_COOLDOWN_SECONDS)
                 {
-                    AppLogger.LogToGui($"Could not enable controller {instanceId}: {ex.Message}", true);
+                    nodeRecoveryAttempts.Remove(staleKey);
+                }
+            }
+        }
+
+        private static void RecoverNode(ControllerNodeIssue issue)
+        {
+            bool enableOnly = issue.Problem == NativeMethods.CM_PROB_DISABLED;
+            AppLogger.LogToGui(enableOnly ?
+                $"Enabling controller device {issue.InstanceId} again" :
+                $"Restarting controller device {issue.InstanceId}", true);
+
+            try
+            {
+                bool done;
+                if (Global.IsAdministrator())
+                {
+                    if (enableOnly)
+                        enableDevice(issue.InstanceId);
+                    else
+                        restartDevice(issue.InstanceId);
+
+                    done = true;
+                }
+                else
+                {
+                    RequestElevationArgs eleArgs = new RequestElevationArgs(issue.InstanceId)
+                    {
+                        Operation = enableOnly ? ElevatedOperation.Enable : ElevatedOperation.Restart,
+                    };
+                    RequestElevation?.Invoke(eleArgs);
+                    done = eleArgs.StatusCode == RequestElevationArgs.STATUS_SUCCESS;
+                }
+
+                if (!done)
+                {
+                    AppLogger.LogToGui($"Could not fix controller device {issue.InstanceId}", true);
+                }
+            }
+            catch (Exception ex)
+            {
+                AppLogger.LogToGui($"Could not fix controller device {issue.InstanceId}: {ex.Message}", true);
+            }
+        }
+
+        private static void CheckBluetoothWithoutHid(ControllerHealthScan scan, DateTime now)
+        {
+            HashSet<string> currentMacs = new HashSet<string>();
+            foreach (BluetoothHidCandidate candidate in scan.BluetoothWithoutHid)
+            {
+                currentMacs.Add(candidate.Mac);
+                if (!ConnectionHelpers.IsBluetoothDeviceConnected(candidate.Mac))
+                {
+                    // Paired but switched off, which is normal
+                    bluetoothWithoutHidSince.Remove(candidate.Mac);
+                    reportedBluetoothIssues.Remove(candidate.Mac);
+                    continue;
+                }
+
+                // Windows creates the HID device a moment after the connection.
+                // Only report a controller that stays without one
+                if (!bluetoothWithoutHidSince.TryGetValue(candidate.Mac, out DateTime since))
+                {
+                    bluetoothWithoutHidSince[candidate.Mac] = now;
+                    continue;
+                }
+
+                if ((now - since).TotalSeconds >= BLUETOOTH_WITHOUT_HID_GRACE_SECONDS &&
+                    reportedBluetoothIssues.Add(candidate.Mac))
+                {
+                    AppLogger.LogToGui($"Controller {candidate.Mac} is connected over Bluetooth but Windows did not " +
+                        "create its HID device. Turn the controller off and on again. If that does not help, " +
+                        "remove it from the Bluetooth devices in Windows and pair it again", true);
+                }
+            }
+
+            foreach (string mac in bluetoothWithoutHidSince.Keys.ToList())
+            {
+                if (!currentMacs.Contains(mac))
+                {
+                    bluetoothWithoutHidSince.Remove(mac);
+                    reportedBluetoothIssues.Remove(mac);
                 }
             }
         }
 
         /// <summary>
-        /// Instance ids of present HID nodes matching a supported controller
-        /// that are disabled in Device Manager
+        /// Open a device node by instance id. Works whatever the state of the
+        /// node, unlike a lookup by device interface that needs the node to run
         /// </summary>
-        private static List<string> FindDisabledControllers()
+        private static IntPtr OpenDeviceNode(string deviceInstanceId, out NativeMethods.SP_DEVINFO_DATA deviceInfoData)
         {
-            List<string> result = new List<string>();
-            Guid classGuid = hidSetupClassGuid;
-            IntPtr deviceInfoSet = NativeMethods.SetupDiGetClassDevs(ref classGuid, null, 0, NativeMethods.DIGCF_PRESENT);
+            deviceInfoData = new NativeMethods.SP_DEVINFO_DATA();
+            deviceInfoData.cbSize = Marshal.SizeOf(deviceInfoData);
+            IntPtr deviceInfoSet = NativeMethods.SetupDiCreateDeviceInfoList(IntPtr.Zero, 0);
             if (deviceInfoSet.ToInt64() == NativeMethods.INVALID_HANDLE_VALUE)
             {
-                return result;
+                throw new Exception("Error creating device info set, error code = " + Marshal.GetLastWin32Error());
             }
 
-            try
+            if (!NativeMethods.SetupDiOpenDeviceInfo(deviceInfoSet, deviceInstanceId, IntPtr.Zero, 0, ref deviceInfoData))
             {
-                NativeMethods.SP_DEVINFO_DATA deviceInfoData = new NativeMethods.SP_DEVINFO_DATA();
-                deviceInfoData.cbSize = Marshal.SizeOf(deviceInfoData);
-                char[] idBuffer = new char[512];
-                for (int i = 0; NativeMethods.SetupDiEnumDeviceInfo(deviceInfoSet, i, ref deviceInfoData); i++)
-                {
-                    if (NativeMethods.CM_Get_DevNode_Status(out _, out uint problem,
-                        (uint)deviceInfoData.DevInst, 0) != NativeMethods.CR_SUCCESS ||
-                        problem != NativeMethods.CM_PROB_DISABLED)
-                    {
-                        continue;
-                    }
-
-                    int requiredSize = 0;
-                    if (!NativeMethods.SetupDiGetDeviceInstanceId(deviceInfoSet, ref deviceInfoData,
-                        idBuffer, idBuffer.Length, ref requiredSize))
-                    {
-                        continue;
-                    }
-
-                    string instanceId = new string(idBuffer, 0, Math.Max(0, requiredSize - 1));
-                    Match match = instanceVidPidRegex.Match(instanceId);
-                    if (!match.Success)
-                    {
-                        continue;
-                    }
-
-                    // Bluetooth ids use a 32-bit vendor field (VID&0002054C)
-                    string vidText = match.Groups[1].Value;
-                    int vid = Convert.ToInt32(vidText.Substring(vidText.Length - 4), 16);
-                    int pid = Convert.ToInt32(match.Groups[2].Value, 16);
-                    if (knownDevices.Any(x => x.vid == vid && x.pid == pid))
-                    {
-                        result.Add(instanceId);
-                    }
-                }
-            }
-            finally
-            {
+                int error = Marshal.GetLastWin32Error();
                 NativeMethods.SetupDiDestroyDeviceInfoList(deviceInfoSet);
+                throw new Exception("Error getting device info data, error code = " + error);
             }
 
-            return result;
+            return deviceInfoSet;
         }
 
         /// <summary>
@@ -875,23 +964,29 @@ namespace DS4Windows
         /// </summary>
         public static void enableDevice(string deviceInstanceId)
         {
-            IntPtr deviceInfoSet = NativeMethods.SetupDiCreateDeviceInfoList(IntPtr.Zero, 0);
-            if (deviceInfoSet.ToInt64() == NativeMethods.INVALID_HANDLE_VALUE)
-            {
-                throw new Exception("Error creating device info set, error code = " + Marshal.GetLastWin32Error());
-            }
-
+            IntPtr deviceInfoSet = OpenDeviceNode(deviceInstanceId, out NativeMethods.SP_DEVINFO_DATA deviceInfoData);
             try
             {
-                NativeMethods.SP_DEVINFO_DATA deviceInfoData = new NativeMethods.SP_DEVINFO_DATA();
-                deviceInfoData.cbSize = Marshal.SizeOf(deviceInfoData);
-                // Opens the node by instance id. A disabled device has no
-                // device interface so it cannot be located by interface
-                if (!NativeMethods.SetupDiOpenDeviceInfo(deviceInfoSet, deviceInstanceId, IntPtr.Zero, 0, ref deviceInfoData))
-                {
-                    throw new Exception("Error getting device info data, error code = " + Marshal.GetLastWin32Error());
-                }
+                EnableDeviceWithRetry(deviceInfoSet, ref deviceInfoData);
+            }
+            finally
+            {
+                NativeMethods.SetupDiDestroyDeviceInfoList(deviceInfoSet);
+            }
+        }
 
+        /// <summary>
+        /// Disable then enable a device node, whatever its current state.
+        /// Needs administrator rights
+        /// </summary>
+        public static void restartDevice(string deviceInstanceId)
+        {
+            IntPtr deviceInfoSet = OpenDeviceNode(deviceInstanceId, out NativeMethods.SP_DEVINFO_DATA deviceInfoData);
+            try
+            {
+                // A node that is stopped may refuse to be disabled. Enable it anyway
+                ChangeDeviceState(deviceInfoSet, ref deviceInfoData, NativeMethods.DICS_DISABLE);
+                Thread.Sleep(500);
                 EnableDeviceWithRetry(deviceInfoSet, ref deviceInfoData);
             }
             finally

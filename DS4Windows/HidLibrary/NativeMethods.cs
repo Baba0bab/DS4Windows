@@ -25,6 +25,40 @@ namespace DS4Windows
         [DllImport("bthprops.cpl", CharSet = CharSet.Auto)]
         internal extern static bool BluetoothFindRadioClose(IntPtr hFind);
 
+        [StructLayout(LayoutKind.Sequential)]
+        internal struct BTH_SYSTEMTIME
+        {
+            public ushort wYear;
+            public ushort wMonth;
+            public ushort wDayOfWeek;
+            public ushort wDay;
+            public ushort wHour;
+            public ushort wMinute;
+            public ushort wSecond;
+            public ushort wMilliseconds;
+        }
+
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+        internal struct BLUETOOTH_DEVICE_INFO
+        {
+            public int dwSize;
+            public ulong Address;
+            public uint ulClassofDevice;
+            [MarshalAs(UnmanagedType.Bool)]
+            public bool fConnected;
+            [MarshalAs(UnmanagedType.Bool)]
+            public bool fRemembered;
+            [MarshalAs(UnmanagedType.Bool)]
+            public bool fAuthenticated;
+            public BTH_SYSTEMTIME stLastSeen;
+            public BTH_SYSTEMTIME stLastUsed;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 248)]
+            public string szName;
+        }
+
+        [DllImport("bthprops.cpl", CharSet = CharSet.Unicode)]
+        internal extern static uint BluetoothGetDeviceInfo(IntPtr hRadio, ref BLUETOOTH_DEVICE_INFO pbtdi);
+
         [DllImport("kernel32.dll", SetLastError = true)]
         internal static extern Boolean DeviceIoControl(IntPtr DeviceHandle, UInt32 IoControlCode, ref long InBuffer, Int32 InBufferSize, IntPtr OutBuffer, Int32 OutBufferSize, ref Int32 BytesReturned, IntPtr Overlapped);
 
@@ -174,6 +208,7 @@ namespace DS4Windows
         internal const int SPDRP_UI_NUMBER_DESC_FORMAT = 0x1d;
 
         internal const uint CR_SUCCESS = 0x00;
+        internal const uint CM_PROB_FAILED_START = 0x0A;
         internal const uint CM_PROB_DISABLED = 0x16;
 
         internal const uint CM_LOCATE_DEVNODE_NORMAL = 0x00;
@@ -404,6 +439,9 @@ namespace DS4Windows
 
         [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode)]
         static internal extern uint CM_Get_Device_Interface_Property(string pszDeviceInterface, ref DEVPROPKEY PropertyKey, out DEVPROPTYPE PropertyType, byte[] PropertyBuffer, ref uint PropertyBufferSize, uint ulFlags);
+
+        [DllImport("cfgmgr32.dll")]
+        static internal extern uint CM_Get_Child(out uint childDevInst, uint devInst, uint flags);
 
         [DllImport("cfgmgr32.dll")]
         static internal extern uint CM_Get_DevNode_Status(out uint status, out uint problemNumber, uint devInst, uint flags);

@@ -39,6 +39,7 @@ namespace DS4Windows
         public const string HELPER_ARG = "device-helper";
         // Request lines without this prefix are a plain disable/enable cycle
         private const string ENABLE_PREFIX = "enable:";
+        private const string RESTART_PREFIX = "restart:";
         private const int ERROR_CANCELLED = 1223;
         private const int CONNECT_TIMEOUT_MS = 30000;
         private const int MAX_INSTANCE_ID_LENGTH = 512;
@@ -78,6 +79,17 @@ namespace DS4Windows
         public int EnableDevice(string instanceId)
         {
             return SendRequest(ENABLE_PREFIX + instanceId);
+        }
+
+        /// <summary>
+        /// Ask the elevated helper to disable then enable a device node,
+        /// whatever its current state. Starts the helper (single UAC prompt)
+        /// on first use
+        /// </summary>
+        /// <returns>STATUS_SUCCESS when the device was restarted</returns>
+        public int RestartDevice(string instanceId)
+        {
+            return SendRequest(RESTART_PREFIX + instanceId);
         }
 
         private int SendRequest(string request)
@@ -224,8 +236,19 @@ namespace DS4Windows
                 string request;
                 while ((request = reader.ReadLine()) != null)
                 {
-                    bool enableOnly = request.StartsWith(ENABLE_PREFIX, StringComparison.Ordinal);
-                    string instanceId = enableOnly ? request.Substring(ENABLE_PREFIX.Length) : request;
+                    ElevatedOperation operation = ElevatedOperation.ReEnable;
+                    string instanceId = request;
+                    if (request.StartsWith(ENABLE_PREFIX, StringComparison.Ordinal))
+                    {
+                        operation = ElevatedOperation.Enable;
+                        instanceId = request.Substring(ENABLE_PREFIX.Length);
+                    }
+                    else if (request.StartsWith(RESTART_PREFIX, StringComparison.Ordinal))
+                    {
+                        operation = ElevatedOperation.Restart;
+                        instanceId = request.Substring(RESTART_PREFIX.Length);
+                    }
+
                     int status;
                     if (!IsValidInstanceId(instanceId))
                     {
@@ -235,10 +258,18 @@ namespace DS4Windows
                     {
                         try
                         {
-                            if (enableOnly)
-                                DS4Devices.enableDevice(instanceId);
-                            else
-                                DS4Devices.reEnableDevice(instanceId);
+                            switch (operation)
+                            {
+                                case ElevatedOperation.Enable:
+                                    DS4Devices.enableDevice(instanceId);
+                                    break;
+                                case ElevatedOperation.Restart:
+                                    DS4Devices.restartDevice(instanceId);
+                                    break;
+                                default:
+                                    DS4Devices.reEnableDevice(instanceId);
+                                    break;
+                            }
                             status = STATUS_SUCCESS;
                         }
                         catch (Exception)
