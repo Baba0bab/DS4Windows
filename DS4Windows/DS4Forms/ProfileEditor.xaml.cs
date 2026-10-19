@@ -936,6 +936,18 @@ namespace DS4WinWPF.DS4Forms
 
         private void HoverConBtn_Click(object sender, RoutedEventArgs e)
         {
+            // The selection is normally set on mouse hover; a keyboard or touch
+            // click has no hover first, so select the clicked control here
+            if (sender is Button button && hoverIndexes.TryGetValue(button, out int index))
+            {
+                mappingListVM.SelectedIndex = index;
+            }
+
+            if (mappingListVM.SelectedIndex < 0)
+            {
+                return;
+            }
+
             MappedControl mpControl = mappingListVM.Mappings[mappingListVM.SelectedIndex];
             BindingWindow window = new BindingWindow(deviceNum, mpControl.Setting);
             window.Owner = App.Current.MainWindow;
