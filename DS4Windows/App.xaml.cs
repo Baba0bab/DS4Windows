@@ -203,7 +203,7 @@ namespace DS4WinWPF
             bool readAppConfig = DS4Windows.Global.Load();
             if (!firstRun && !readAppConfig)
             {
-                logger.Info($@"Profiles.xml not read at location ${DS4Windows.Global.appdatapath}\Profiles.xml. Using default app settings");
+                logger.Info($@"Profiles.xml not read at location {DS4Windows.Global.appdatapath}\Profiles.xml. Using default app settings");
             }
 
             // Ask user which devices the mapper should attempt to open when detected.
