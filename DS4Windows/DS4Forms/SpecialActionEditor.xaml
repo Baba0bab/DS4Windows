@@ -388,11 +388,16 @@
                                 <Button x:Name="recordMacroBtn" Content="{lex:Loc SpecialActionEdit.RecordMacro}"
                                         Tag="{Binding MacroElements,Mode=OneWay,ValidatesOnNotifyDataErrors=True}" Margin="{StaticResource spaceMargin}"
                                         Click="RecordMacroBtn_Click" />
-                                <CheckBox Content="{lex:Loc ScanCode}" Margin="{StaticResource spaceMargin}" IsChecked="{Binding UseScanCode}" />
-                                <CheckBox Content="{lex:Loc SpecialActionEdit.RunTriggerRelease}" Margin="{StaticResource spaceMargin}" IsChecked="{Binding RunTriggerRelease}" />
-                                <CheckBox Content="{lex:Loc SpecialActionEdit.SyncRun}" Margin="{StaticResource spaceMargin}" IsChecked="{Binding SyncRun}" />
-                                <CheckBox Content="{lex:Loc SpecialActionEdit.KeepKeyState}" Margin="{StaticResource spaceMargin}" IsChecked="{Binding KeepKeyState}" />
-                                <CheckBox Content="{lex:Loc SpecialActionEdit.RepeatWhileHeld}" Margin="{StaticResource spaceMargin}" IsChecked="{Binding RepeatHeld}" />
+                                <CheckBox Content="{lex:Loc ScanCode}" Margin="{StaticResource spaceMargin}" IsChecked="{Binding UseScanCode}"
+                                          ToolTip="{lex:Loc Resources:MacroScanCodeTip}" />
+                                <CheckBox Content="{lex:Loc SpecialActionEdit.RunTriggerRelease}" Margin="{StaticResource spaceMargin}" IsChecked="{Binding RunTriggerRelease}"
+                                          ToolTip="{lex:Loc Resources:MacroRunOnReleaseTip}" />
+                                <CheckBox Content="{lex:Loc SpecialActionEdit.SyncRun}" Margin="{StaticResource spaceMargin}" IsChecked="{Binding SyncRun}"
+                                          ToolTip="{lex:Loc Resources:MacroSynchronizedRunTip}" />
+                                <CheckBox Content="{lex:Loc SpecialActionEdit.KeepKeyState}" Margin="{StaticResource spaceMargin}" IsChecked="{Binding KeepKeyState}"
+                                          ToolTip="{lex:Loc Resources:MacroKeepKeyStateTip}" />
+                                <CheckBox Content="{lex:Loc SpecialActionEdit.RepeatWhileHeld}" Margin="{StaticResource spaceMargin}" IsChecked="{Binding RepeatHeld}"
+                                          ToolTip="{lex:Loc Resources:MacroRepeatTip}" />
                                 <TextBlock Text="{Binding Macrostring,FallbackValue={lex:Loc SpecialActionEdit.MacroRecorded}}" Margin="{StaticResource spaceMargin}" />
                             </StackPanel>
                         </TabItem>
