@@ -214,7 +214,9 @@ namespace DS4WinWPF.DS4Forms
         {
             if (highlightBtn != null)
             {
-                highlightBtn.Background = SystemColors.ControlBrush;
+                // Back to the theme colors of the button style
+                highlightBtn.ClearValue(BackgroundProperty);
+                highlightBtn.ClearValue(ForegroundProperty);
             }
 
             OutBinding binding = bindingVM.ActionBinding;
@@ -233,8 +235,7 @@ namespace DS4WinWPF.DS4Forms
                 {
                     if (mouseBtnMap.TryGetValue(defaultBind, out Button tempBtn))
                     {
-                        tempBtn.Background = new SolidColorBrush(Colors.LimeGreen);
-                        highlightBtn = tempBtn;
+                        HighlightButton(tempBtn);
                     }
                 }
             }
@@ -252,8 +253,7 @@ namespace DS4WinWPF.DS4Forms
                 {
                     if (mouseBtnMap.TryGetValue(binding.control, out Button tempBtn))
                     {
-                        tempBtn.Background = new SolidColorBrush(Colors.LimeGreen);
-                        highlightBtn = tempBtn;
+                        HighlightButton(tempBtn);
                     }
                 }
             }
@@ -261,10 +261,16 @@ namespace DS4WinWPF.DS4Forms
             {
                 if (keyBtnMap.TryGetValue(binding.outkey, out Button tempBtn))
                 {
-                    tempBtn.Background = new SolidColorBrush(Colors.LimeGreen);
-                    highlightBtn = tempBtn;
+                    HighlightButton(tempBtn);
                 }
             }
+        }
+
+        private void HighlightButton(Button button)
+        {
+            button.Background = Brushes.LimeGreen;
+            button.Foreground = Brushes.Black;
+            highlightBtn = button;
         }
 
         private void InitInfoMaps()

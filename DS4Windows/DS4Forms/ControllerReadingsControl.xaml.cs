@@ -206,6 +206,8 @@ namespace DS4WinWPF.DS4Forms
 
         private LatencyWarnMode warnMode;
         private LatencyWarnMode prevWarnMode;
+        private int l2LbState = -1;
+        private int r2LbState = -1;
         private DS4State baseState = new DS4State();
         private DS4State interState = new DS4State();
         private DS4StateExposed exposeState;
@@ -385,33 +387,11 @@ namespace DS4WinWPF.DS4Forms
 
             l2Slider.Value = baseState.L2;
             l2ValLbTrans.Y = Math.Min(interState.L2, Math.Max(0, 255)) / 255.0 * -70.0 + TRIG_LB_TRANSFORM_OFFSETY;
-            if (interState.L2 >= 255)
-            {
-                l2ValLbBrush.Color = Colors.Green;
-            }
-            else if (interState.L2 == 0)
-            {
-                l2ValLbBrush.Color = Colors.Red;
-            }
-            else
-            {
-                l2ValLbBrush.Color = Colors.Black;
-            }
+            SetTriggerLabelColor(l2ValLb, interState.L2, ref l2LbState);
 
             r2Slider.Value = baseState.R2;
             r2ValLbTrans.Y = Math.Min(interState.R2, Math.Max(0, 255)) / 255.0 * -70.0 + TRIG_LB_TRANSFORM_OFFSETY;
-            if (interState.R2 >= 255)
-            {
-                r2ValLbBrush.Color = Colors.Green;
-            }
-            else if (interState.R2 == 0)
-            {
-                r2ValLbBrush.Color = Colors.Red;
-            }
-            else
-            {
-                r2ValLbBrush.Color = Colors.Black;
-            }
+            SetTriggerLabelColor(r2ValLb, interState.R2, ref r2LbState);
 
             gyroYawSlider.Value = baseState.Motion.gyroYawFull;
             gyroPitchSlider.Value = baseState.Motion.gyroPitchFull;
@@ -432,20 +412,19 @@ namespace DS4WinWPF.DS4Forms
             if (latency > warnInterval)
             {
                 warnMode = LatencyWarnMode.Warn;
-                inpuDelayBackBrush.Color = Colors.Red;
-                inpuDelayForeBrush.Color = Colors.White;
             }
             else if (latency > (warnInterval * 0.5))
             {
                 warnMode = LatencyWarnMode.Caution;
-                inpuDelayBackBrush.Color = Colors.Yellow;
-                inpuDelayForeBrush.Color = Colors.Black;
             }
             else
             {
                 warnMode = LatencyWarnMode.None;
-                inpuDelayBackBrush.Color = Colors.Transparent;
-                inpuDelayForeBrush.Color = SystemColors.WindowTextColor;
+            }
+
+            if (warnMode != prevWarnMode)
+            {
+                SetInputDelayColors(warnMode);
             }
 
             prevWarnMode = warnMode;
@@ -453,6 +432,51 @@ namespace DS4WinWPF.DS4Forms
             batteryLvlLb.Content = $"{Translations.Strings.Battery}: {baseState.Battery}%";
             gyroCalEllipse.Visibility = cntCalibrating > 0 && ((cntCalibrating / 250) % 2 == 1) ? Visibility.Visible : Visibility.Hidden;
             UpdateCoordLabels(baseState, interState, exposeState);
+        }
+
+        // Fixed colors only on the warning states: the normal state keeps the
+        // theme text color so the label stays readable in the dark theme
+        private void SetInputDelayColors(LatencyWarnMode mode)
+        {
+            switch (mode)
+            {
+                case LatencyWarnMode.Warn:
+                    inputDelayLb.Background = Brushes.Red;
+                    inputDelayLb.Foreground = Brushes.White;
+                    break;
+                case LatencyWarnMode.Caution:
+                    inputDelayLb.Background = Brushes.Yellow;
+                    inputDelayLb.Foreground = Brushes.Black;
+                    break;
+                default:
+                    inputDelayLb.ClearValue(BackgroundProperty);
+                    inputDelayLb.ClearValue(ForegroundProperty);
+                    break;
+            }
+        }
+
+        // state: 0 = released, 1 = partially pressed, 2 = fully pressed
+        private static void SetTriggerLabelColor(Label label, byte value, ref int state)
+        {
+            int newState = value >= 255 ? 2 : value == 0 ? 0 : 1;
+            if (newState == state)
+            {
+                return;
+            }
+
+            state = newState;
+            if (newState == 2)
+            {
+                label.SetResourceReference(ForegroundProperty, "SuccessTextColor");
+            }
+            else if (newState == 0)
+            {
+                label.SetResourceReference(ForegroundProperty, "CriticalTextColor");
+            }
+            else
+            {
+                label.ClearValue(ForegroundProperty);
+            }
         }
 
         private void UpdateCoordLabels(DS4State inState, DS4State mapState,

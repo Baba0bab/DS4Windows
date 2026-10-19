@@ -11,6 +11,8 @@
     <SolidColorBrush x:Key="AccentColor" Color="#FF60CDFF" />
     <SolidColorBrush x:Key="BorderColor" Color="#FF3D3D3D" />
     <SolidColorBrush x:Key="BackgroundColor" Color="#FF202020" />
+    <SolidColorBrush x:Key="SuccessTextColor" Color="#FF6CCB5F" />
+    <SolidColorBrush x:Key="CriticalTextColor" Color="#FFFF99A4" />
 
     <!-- Modern palette used by ModernControls.xaml -->
     <system:Boolean x:Key="Modern.IsDark">True</system:Boolean>

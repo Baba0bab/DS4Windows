@@ -471,6 +471,25 @@ namespace DS4WinWPF.DS4Forms.ViewModels
             }
         }
 
+        // Dark text on the green highlight so it stays readable in the dark theme
+        public string DefaultForeColor
+        {
+            get
+            {
+                return outputType == OutType.Default ? Colors.Black.ToString() :
+                    Application.Current.FindResource("ForegroundColor").ToString();
+            }
+        }
+
+        public string UnboundForeColor
+        {
+            get
+            {
+                return outputType == OutType.Button && control == X360Controls.Unbound ? Colors.Black.ToString() :
+                    Application.Current.FindResource("ForegroundColor").ToString();
+            }
+        }
+
         public string DefaultBtnString
         {
             get
