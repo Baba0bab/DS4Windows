@@ -261,6 +261,8 @@ namespace DS4WinWPF
 
             if (DS4Windows.Global.hidHideInstalled)
             {
+                string hidHideVersion = DS4Windows.Global.GetHidHideVersion();
+                rootHub.LogDebug($"HidHide version {(string.IsNullOrEmpty(hidHideVersion) ? "unknown" : hidHideVersion)}");
                 rootHub.CheckHidHidePresence();
             }
 

@@ -1137,7 +1137,13 @@ namespace DS4Windows
 
         private static bool CheckForSysDevice(string searchHardwareId)
         {
+            return FindSysDevice(searchHardwareId, out _);
+        }
+
+        private static bool FindSysDevice(string searchHardwareId, out string driverVersion)
+        {
             bool result = false;
+            driverVersion = string.Empty;
             Guid sysGuid = Guid.Parse("{4d36e97d-e325-11ce-bfc1-08002be10318}");
             NativeMethods.SP_DEVINFO_DATA deviceInfoData =
                 new NativeMethods.SP_DEVINFO_DATA();
@@ -1164,6 +1170,23 @@ namespace DS4Windows
                     //    result = true;
                     if (hardwareId.Equals(searchHardwareId))
                         result = true;
+                }
+            }
+
+            // The loop stops on the matching device, so deviceInfoData still points to it
+            if (result)
+            {
+                requiredSize = 0;
+                NativeMethods.SetupDiGetDeviceProperty(deviceInfoSet, ref deviceInfoData,
+                    ref NativeMethods.DEVPKEY_Device_DriverVersion, ref propertyType,
+                    null, 0, ref requiredSize, 0);
+
+                if (requiredSize > 0)
+                {
+                    NativeMethods.SetupDiGetDeviceProperty(deviceInfoSet, ref deviceInfoData,
+                        ref NativeMethods.DEVPKEY_Device_DriverVersion, ref propertyType,
+                        dataBuffer, dataBuffer.Length, ref requiredSize, 0);
+                    driverVersion = dataBuffer.ToUTF16String();
                 }
             }
 
@@ -1222,6 +1245,12 @@ namespace DS4Windows
         public static bool IsHidHideInstalled()
         {
             return CheckForSysDevice(@"root\HidHide");
+        }
+
+        public static string GetHidHideVersion()
+        {
+            FindSysDevice(@"root\HidHide", out string version);
+            return version;
         }
 
         public static bool IsFakerInputInstalled()
