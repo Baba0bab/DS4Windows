@@ -381,6 +381,36 @@ namespace DS4Windows
         }
 
         /// <summary>
+        /// HID interfaces of a supported controller that DS4Windows is not using and
+        /// has not decided to ignore. A scan is worth running when there are any
+        /// </summary>
+        public static List<string> GetUntrackedCandidatePaths()
+        {
+            HashSet<string> handled;
+            lock (Devices)
+            {
+                handled = new HashSet<string>(DevicePaths);
+                handled.UnionWith(ignoredPaths);
+                foreach (HidDevice device in DisabledDevices)
+                {
+                    handled.Add(device.DevicePath);
+                }
+            }
+
+            List<string> result = new List<string>();
+            foreach (string path in HidDevices.EnumeratePaths())
+            {
+                if (ConnectionHelpers.TryParseVidPid(path, out int vid, out int pid) &&
+                    IsKnownVidPid(vid, pid) && !handled.Contains(path))
+                {
+                    result.Add(path);
+                }
+            }
+
+            return result;
+        }
+
+        /// <summary>
         /// Write one line describing the scan, only when it differs from the last
         /// one that was written. A periodic rescan therefore stays silent
         /// </summary>

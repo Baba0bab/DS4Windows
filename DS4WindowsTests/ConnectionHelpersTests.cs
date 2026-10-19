@@ -71,6 +71,19 @@ namespace DS4WindowsTests
         }
 
         [TestMethod]
+        public void RescanDelayGrowsThenStops()
+        {
+            Assert.AreEqual(TimeSpan.FromSeconds(5), ConnectionHelpers.NextRescanDelay(0));
+            Assert.AreEqual(TimeSpan.FromSeconds(10), ConnectionHelpers.NextRescanDelay(1));
+            Assert.AreEqual(TimeSpan.FromSeconds(20), ConnectionHelpers.NextRescanDelay(2));
+            Assert.AreEqual(TimeSpan.FromSeconds(40), ConnectionHelpers.NextRescanDelay(3));
+            Assert.AreEqual(TimeSpan.FromSeconds(80), ConnectionHelpers.NextRescanDelay(4));
+            Assert.AreEqual(TimeSpan.FromSeconds(120), ConnectionHelpers.NextRescanDelay(5));
+            Assert.AreEqual(TimeSpan.FromSeconds(120), ConnectionHelpers.NextRescanDelay(500));
+            Assert.AreEqual(TimeSpan.FromSeconds(5), ConnectionHelpers.NextRescanDelay(-3));
+        }
+
+        [TestMethod]
         public void OnlyDisabledAndFailedStartAreRecoverable()
         {
             Assert.IsTrue(ConnectionHelpers.IsRecoverableProblem(22));

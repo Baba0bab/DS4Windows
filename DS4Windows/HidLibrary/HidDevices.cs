@@ -44,6 +44,20 @@ namespace DS4Windows
                                                                                   productIds.Contains(x.Attributes.ProductId));
         }
 
+        /// <summary>
+        /// Paths of every present HID interface. Does not open any of them
+        /// </summary>
+        public static IEnumerable<string> EnumeratePaths()
+        {
+            foreach (DeviceInfo info in EnumerateDevices())
+            {
+                if (!string.IsNullOrEmpty(info.Path))
+                {
+                    yield return info.Path;
+                }
+            }
+        }
+
         public static IEnumerable<HidDevice> EnumerateDS4(VidPidInfo[] devInfo, ScanReport report = null)
         {
             int iEnumeratedDevCount = 0;

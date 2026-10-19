@@ -31,6 +31,8 @@ namespace DS4Windows
         // Id source prefix of the 32-bit vendor field in Bluetooth ids (VID&0002054C).
         // 0002 means the vendor id was assigned by the USB-IF
         private const int USB_IF_VENDOR_SOURCE = 2;
+        private const int MAX_RESCAN_DELAY_SECONDS = 120;
+        private const int BASE_RESCAN_DELAY_SECONDS = 5;
 
         private static readonly Regex vidPidRegex =
             new Regex(@"VID[_&]([0-9A-F]{4,8})[_&]PID[_&]([0-9A-F]{4})",
@@ -100,6 +102,19 @@ namespace DS4Windows
             mac = $"{hex.Substring(0, 2)}:{hex.Substring(2, 2)}:{hex.Substring(4, 2)}:" +
                 $"{hex.Substring(6, 2)}:{hex.Substring(8, 2)}:{hex.Substring(10, 2)}";
             return true;
+        }
+
+        /// <summary>
+        /// Delay before the next automatic rescan when a controller is visible
+        /// to Windows but the previous scans could not use it. Grows from 5
+        /// seconds up to 2 minutes
+        /// </summary>
+        /// <param name="futileScans">Consecutive scans that left the situation unchanged</param>
+        public static TimeSpan NextRescanDelay(int futileScans)
+        {
+            int step = Math.Clamp(futileScans, 0, 10);
+            int seconds = Math.Min(BASE_RESCAN_DELAY_SECONDS << step, MAX_RESCAN_DELAY_SECONDS);
+            return TimeSpan.FromSeconds(seconds);
         }
 
         /// <summary>

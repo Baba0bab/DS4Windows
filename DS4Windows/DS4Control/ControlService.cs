@@ -85,6 +85,20 @@ namespace DS4Windows
         private OutputSlotManager outputslotMan;
         private readonly ElevatedDeviceHelper elevatedDeviceHelper = new ElevatedDeviceHelper();
 
+        // Serializes scans for new controllers (device change events and the safety net rescan)
+        private readonly object hotplugLock = new object();
+
+        // Safety net: rescans when a supported controller is visible to Windows but not in use.
+        // Device change events are not enough on their own, for example when a scan ran before
+        // the controller was ready to be opened, or when the event never arrived
+        private const int WATCHDOG_INTERVAL_MS = 5000;
+        private System.Threading.Timer watchdogTimer;
+        private int watchdogBusy;
+        private string watchdogCandidates = string.Empty;
+        private int watchdogFutileScans;
+        private DateTime watchdogNextScanUtc = DateTime.MinValue;
+        private string watchdogLastError = string.Empty;
+
         private HashSet<string> hidDeviceHidingAffectedDevs = new HashSet<string>();
         private HashSet<string> hidDeviceHidingExemptedDevs = new HashSet<string>();
         private bool hidDeviceHidingForced = false;
@@ -615,6 +629,7 @@ namespace DS4Windows
             eventDispatchThread.Join();
             eventDispatchThread = null;
 
+            StopWatchdog();
             elevatedDeviceHelper.Dispose();
         }
 
@@ -1730,6 +1745,7 @@ namespace DS4Windows
 
                 ReleaseUnassignedDevices();
                 running = true;
+                StartWatchdog();
 
                 if (_udpServer != null)
                 {
@@ -1847,6 +1863,7 @@ namespace DS4Windows
             {
                 running = false;
                 runHotPlug = false;
+                StopWatchdog();
                 inServiceTask = true;
                 PreServiceStop?.Invoke(this, EventArgs.Empty);
 
@@ -1969,18 +1986,113 @@ namespace DS4Windows
                 // the user to accept an administrator prompt
                 DS4Devices.RunHealthCheck();
 
-                inServiceTask = true;
-                try
+                lock (hotplugLock)
                 {
-                    HotPlugInner();
-                }
-                finally
-                {
-                    inServiceTask = false;
+                    if (running)
+                    {
+                        inServiceTask = true;
+                        try
+                        {
+                            HotPlugInner();
+                        }
+                        finally
+                        {
+                            inServiceTask = false;
+                        }
+                    }
                 }
             }
 
             return true;
+        }
+
+        private void StartWatchdog()
+        {
+            StopWatchdog();
+            watchdogCandidates = string.Empty;
+            watchdogFutileScans = 0;
+            watchdogNextScanUtc = DateTime.MinValue;
+            watchdogTimer = new System.Threading.Timer(WatchdogTick, null, WATCHDOG_INTERVAL_MS, WATCHDOG_INTERVAL_MS);
+        }
+
+        private void StopWatchdog()
+        {
+            System.Threading.Timer timer = watchdogTimer;
+            watchdogTimer = null;
+            timer?.Dispose();
+        }
+
+        /// <summary>
+        /// Rescans when a supported controller is visible to Windows but not in use.
+        /// While nothing changes the delay between rescans grows up to two minutes
+        /// so a controller that really cannot be used does not keep the system busy
+        /// </summary>
+        private void WatchdogTick(object state)
+        {
+            if (Interlocked.Exchange(ref watchdogBusy, 1) == 1)
+            {
+                return;
+            }
+
+            try
+            {
+                if (!running || !Global.runHotPlug || inServiceTask || suspending)
+                {
+                    return;
+                }
+
+                // Cheap, and may repair a controller the scan below cannot see
+                DS4Devices.RunHealthCheck();
+
+                List<string> candidates = DS4Devices.GetUntrackedCandidatePaths();
+                if (candidates.Count == 0)
+                {
+                    watchdogCandidates = string.Empty;
+                    watchdogFutileScans = 0;
+                    return;
+                }
+
+                candidates.Sort(StringComparer.Ordinal);
+                string signature = string.Join("|", candidates);
+                DateTime now = DateTime.UtcNow;
+                if (signature != watchdogCandidates)
+                {
+                    // A new interface showed up: try right away
+                    watchdogCandidates = signature;
+                    watchdogFutileScans = 0;
+                    watchdogNextScanUtc = now;
+                }
+
+                if (now < watchdogNextScanUtc)
+                {
+                    return;
+                }
+
+                HotPlug();
+
+                if (DS4Devices.GetUntrackedCandidatePaths().Count > 0)
+                {
+                    watchdogFutileScans++;
+                    watchdogNextScanUtc = DateTime.UtcNow + ConnectionHelpers.NextRescanDelay(watchdogFutileScans);
+                }
+                else
+                {
+                    watchdogCandidates = string.Empty;
+                    watchdogFutileScans = 0;
+                }
+            }
+            catch (Exception ex)
+            {
+                if (ex.Message != watchdogLastError)
+                {
+                    watchdogLastError = ex.Message;
+                    LogDebug($"Controller rescan failed: {ex.Message}", true);
+                }
+            }
+            finally
+            {
+                Interlocked.Exchange(ref watchdogBusy, 0);
+            }
         }
 
         /// <summary>
