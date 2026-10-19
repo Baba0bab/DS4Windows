@@ -281,6 +281,11 @@ namespace DS4Windows.InputDevices
 
         public override event ReportHandler<EventArgs> Report = null;
         public override event EventHandler<EventArgs> Removal = null;
+
+        protected override void RunRemoval()
+        {
+            RaiseRemovalSafely(Removal);
+        }
         public override event EventHandler BatteryChanged;
         public override event EventHandler ChargingChanged;
 
@@ -637,7 +642,7 @@ namespace DS4Windows.InputDevices
             {
                 // Failed to open device. Tell app to consider device detached
                 isDisconnecting = true;
-                Removal?.Invoke(this, EventArgs.Empty);
+                RunRemoval();
             }
             else if (ds4Input == null)
             {
@@ -734,7 +739,7 @@ namespace DS4Windows.InputDevices
                                 {
                                     exitInputThread = true;
                                     isDisconnecting = true;
-                                    Removal?.Invoke(this, EventArgs.Empty);
+                                    RunRemoval();
                                 }
 
                                 continue;
@@ -749,7 +754,7 @@ namespace DS4Windows.InputDevices
                                     readWaitEv.Reset();
                                     exitInputThread = true;
                                     isDisconnecting = true;
-                                    Removal?.Invoke(this, EventArgs.Empty);
+                                    RunRemoval();
                                 }
 
                                 continue;
@@ -761,7 +766,7 @@ namespace DS4Windows.InputDevices
                         readWaitEv.Reset();
                         exitInputThread = true;
                         isDisconnecting = true;
-                        Removal?.Invoke(this, EventArgs.Empty);
+                        RunRemoval();
                         continue;
                     }
 
@@ -1744,7 +1749,7 @@ namespace DS4Windows.InputDevices
             if (callRemoval)
             {
                 isDisconnecting = true;
-                Removal?.Invoke(this, EventArgs.Empty);
+                RunRemoval();
             }
 
             // Place check here for now due to direct calls in other portions of
@@ -1769,7 +1774,7 @@ namespace DS4Windows.InputDevices
             if (remove)
             {
                 isDisconnecting = true;
-                Removal?.Invoke(this, EventArgs.Empty);
+                RunRemoval();
             }
             else
             {

@@ -1674,44 +1674,52 @@ namespace DS4Windows
                             break;
 
                         DS4Device device = devEnum.Current;
-
-                        BeginPrepareConnectedInputController(device, showlog: true);
-
-                        if (deviceOptions.JoyConDeviceOpts.LinkedMode == JoyConDeviceOptions.LinkMode.Joined)
+                        try
                         {
-                            if ((device.DeviceType == InputDevices.InputDeviceType.JoyConL ||
-                                device.DeviceType == InputDevices.InputDeviceType.JoyConR) && device.PerformStateMerge)
+                            BeginPrepareConnectedInputController(device, showlog: true);
+
+                            if (deviceOptions.JoyConDeviceOpts.LinkedMode == JoyConDeviceOptions.LinkMode.Joined)
                             {
-                                if (tempPrimaryJoyDev == null)
+                                if ((device.DeviceType == InputDevices.InputDeviceType.JoyConL ||
+                                    device.DeviceType == InputDevices.InputDeviceType.JoyConR) && device.PerformStateMerge)
                                 {
-                                    tempPrimaryJoyDev = device as InputDevices.JoyConDevice;
-                                }
-                                else
-                                {
-                                    InputDevices.JoyConDevice currentJoyDev = device as InputDevices.JoyConDevice;
-                                    tempPrimaryJoyDev.JointDevice = currentJoyDev;
-                                    currentJoyDev.JointDevice = tempPrimaryJoyDev;
-
-                                    tempPrimaryJoyDev.JointState = currentJoyDev.JointState;
-
-                                    InputDevices.JoyConDevice parentJoy = tempPrimaryJoyDev;
-                                    tempPrimaryJoyDev.Removal += (sender, args) =>
+                                    if (tempPrimaryJoyDev == null)
                                     {
-                                        currentJoyDev.JointDevice = null;
-                                    };
-                                    currentJoyDev.Removal += (sender, args) =>
+                                        tempPrimaryJoyDev = device as InputDevices.JoyConDevice;
+                                    }
+                                    else
                                     {
-                                        parentJoy.JointDevice = null;
-                                    };
+                                        InputDevices.JoyConDevice currentJoyDev = device as InputDevices.JoyConDevice;
+                                        tempPrimaryJoyDev.JointDevice = currentJoyDev;
+                                        currentJoyDev.JointDevice = tempPrimaryJoyDev;
 
-                                    tempPrimaryJoyDev = null;
+                                        tempPrimaryJoyDev.JointState = currentJoyDev.JointState;
+
+                                        InputDevices.JoyConDevice parentJoy = tempPrimaryJoyDev;
+                                        tempPrimaryJoyDev.Removal += (sender, args) =>
+                                        {
+                                            currentJoyDev.JointDevice = null;
+                                        };
+                                        currentJoyDev.Removal += (sender, args) =>
+                                        {
+                                            parentJoy.JointDevice = null;
+                                        };
+
+                                        tempPrimaryJoyDev = null;
+                                    }
                                 }
                             }
-                        }
 
-                        DS4Controllers[i] = device;
-                        device.DeviceSlotNumber = i;
-                        PrepareConnectedInputControllerSettingEvents(numControllers, device, index: i);
+                            DS4Controllers[i] = device;
+                            device.DeviceSlotNumber = i;
+                            PrepareConnectedInputControllerSettingEvents(numControllers, device, index: i);
+                        }
+                        catch (Exception ex)
+                        {
+                            LogDebug($"Could not set up controller {device.getMacAddress()}: {ex.Message}", true);
+                            RollbackFailedDevice(device, DS4Controllers[i] == device ? i : -1);
+                            i--; // The slot is free again for the next controller
+                        }
                     }
                 }
                 catch (Exception e)
@@ -1720,6 +1728,7 @@ namespace DS4Windows
                     AppLogger.LogToTray(e.Message, true);
                 }
 
+                ReleaseUnassignedDevices();
                 running = true;
 
                 if (_udpServer != null)
@@ -1974,6 +1983,73 @@ namespace DS4Windows
             return true;
         }
 
+        /// <summary>
+        /// Undo a half finished setup so the next scan starts from scratch. Without
+        /// this the controller would stay registered in DS4Devices, nothing would
+        /// ever remove it, and it would be refused when it reconnects
+        /// </summary>
+        /// <param name="slot">Slot the controller was given, or -1 if it had none yet</param>
+        private void RollbackFailedDevice(DS4Device device, int slot)
+        {
+            try
+            {
+                if (slot >= 0 && DS4Controllers[slot] == device)
+                {
+                    On_DS4Removal(device, EventArgs.Empty);
+                }
+            }
+            catch (Exception ex)
+            {
+                LogDebug($"Error while undoing the setup of controller {device.getMacAddress()}: {ex.Message}", true);
+            }
+
+            if (slot >= 0 && DS4Controllers[slot] == device)
+            {
+                DS4Controllers[slot] = null;
+            }
+
+            try
+            {
+                device.StopUpdate();
+            }
+            catch (Exception) { }
+
+            DS4Devices.RemoveDevice(device);
+        }
+
+        /// <summary>
+        /// Close controllers that were opened but could not be given a slot (all slots
+        /// in use). They would otherwise stay open and unused for the whole session
+        /// </summary>
+        private void ReleaseUnassignedDevices()
+        {
+            if (!loopControllers)
+            {
+                return;
+            }
+
+            foreach (DS4Device device in DS4Devices.getDS4Controllers())
+            {
+                if (device.isDisconnectingStatus())
+                {
+                    continue;
+                }
+
+                string mac = device.getMacAddress();
+                bool assigned = false;
+                for (int i = 0; !assigned && i < DS4Controllers.Length; i++)
+                {
+                    assigned = DS4Controllers[i] != null && DS4Controllers[i].getMacAddress() == mac;
+                }
+
+                if (!assigned)
+                {
+                    LogDebug($"No free slot for controller {mac}. It was disconnected from DS4Windows", true);
+                    DS4Devices.RemoveDevice(device);
+                }
+            }
+        }
+
         private void HotPlugInner()
         {
             {
@@ -2033,68 +2109,84 @@ namespace DS4Windows
                     {
                         if (DS4Controllers[Index] == null)
                         {
-                            BeginPrepareConnectedInputController(device);
-
-                            if (deviceOptions.JoyConDeviceOpts.LinkedMode == JoyConDeviceOptions.LinkMode.Joined)
+                            bool setupOk = false;
+                            try
                             {
-                                if ((device.DeviceType == InputDevices.InputDeviceType.JoyConL ||
-                                    device.DeviceType == InputDevices.InputDeviceType.JoyConR) && device.PerformStateMerge)
+                                BeginPrepareConnectedInputController(device);
+
+                                if (deviceOptions.JoyConDeviceOpts.LinkedMode == JoyConDeviceOptions.LinkMode.Joined)
                                 {
-                                    if (device.PrimaryDevice &&
-                                        tempSecondaryJoyDev != null)
+                                    if ((device.DeviceType == InputDevices.InputDeviceType.JoyConL ||
+                                        device.DeviceType == InputDevices.InputDeviceType.JoyConR) && device.PerformStateMerge)
                                     {
-                                        InputDevices.JoyConDevice currentJoyDev = device as InputDevices.JoyConDevice;
-                                        tempSecondaryJoyDev.JointDevice = currentJoyDev;
-                                        currentJoyDev.JointDevice = tempSecondaryJoyDev;
-
-                                        tempSecondaryJoyDev.JointState = currentJoyDev.JointState;
-
-                                        InputDevices.JoyConDevice secondaryJoy = tempSecondaryJoyDev;
-                                        secondaryJoy.Removal += (sender, args) =>
+                                        if (device.PrimaryDevice &&
+                                            tempSecondaryJoyDev != null)
                                         {
-                                            currentJoyDev.JointDevice = null;
-                                        };
-                                        currentJoyDev.Removal += (sender, args) =>
+                                            InputDevices.JoyConDevice currentJoyDev = device as InputDevices.JoyConDevice;
+                                            tempSecondaryJoyDev.JointDevice = currentJoyDev;
+                                            currentJoyDev.JointDevice = tempSecondaryJoyDev;
+
+                                            tempSecondaryJoyDev.JointState = currentJoyDev.JointState;
+
+                                            InputDevices.JoyConDevice secondaryJoy = tempSecondaryJoyDev;
+                                            secondaryJoy.Removal += (sender, args) =>
+                                            {
+                                                currentJoyDev.JointDevice = null;
+                                            };
+                                            currentJoyDev.Removal += (sender, args) =>
+                                            {
+                                                secondaryJoy.JointDevice = null;
+                                            };
+
+                                            tempSecondaryJoyDev = null;
+                                            tempPrimaryJoyDev = null;
+                                        }
+                                        else if (!device.PrimaryDevice &&
+                                            tempPrimaryJoyDev != null)
                                         {
-                                            secondaryJoy.JointDevice = null;
-                                        };
+                                            InputDevices.JoyConDevice currentJoyDev = device as InputDevices.JoyConDevice;
+                                            tempPrimaryJoyDev.JointDevice = currentJoyDev;
+                                            currentJoyDev.JointDevice = tempPrimaryJoyDev;
 
-                                        tempSecondaryJoyDev = null;
-                                        tempPrimaryJoyDev = null;
-                                    }
-                                    else if (!device.PrimaryDevice &&
-                                        tempPrimaryJoyDev != null)
-                                    {
-                                        InputDevices.JoyConDevice currentJoyDev = device as InputDevices.JoyConDevice;
-                                        tempPrimaryJoyDev.JointDevice = currentJoyDev;
-                                        currentJoyDev.JointDevice = tempPrimaryJoyDev;
+                                            tempPrimaryJoyDev.JointState = currentJoyDev.JointState;
 
-                                        tempPrimaryJoyDev.JointState = currentJoyDev.JointState;
+                                            InputDevices.JoyConDevice parentJoy = tempPrimaryJoyDev;
+                                            tempPrimaryJoyDev.Removal += (sender, args) =>
+                                            {
+                                                currentJoyDev.JointDevice = null;
+                                            };
+                                            currentJoyDev.Removal += (sender, args) =>
+                                            {
+                                                parentJoy.JointDevice = null;
+                                            };
 
-                                        InputDevices.JoyConDevice parentJoy = tempPrimaryJoyDev;
-                                        tempPrimaryJoyDev.Removal += (sender, args) =>
-                                        {
-                                            currentJoyDev.JointDevice = null;
-                                        };
-                                        currentJoyDev.Removal += (sender, args) =>
-                                        {
-                                            parentJoy.JointDevice = null;
-                                        };
-
-                                        tempPrimaryJoyDev = null;
+                                            tempPrimaryJoyDev = null;
+                                        }
                                     }
                                 }
+
+                                DS4Controllers[Index] = device;
+                                device.DeviceSlotNumber = Index;
+                                PrepareConnectedInputControllerSettingEvents(numControllers, device, Index);
+                                setupOk = true;
+                            }
+                            catch (Exception ex)
+                            {
+                                LogDebug($"Could not set up controller {device.getMacAddress()}: {ex.Message}", true);
+                                RollbackFailedDevice(device, DS4Controllers[Index] == device ? Index : -1);
                             }
 
-                            DS4Controllers[Index] = device;
-                            device.DeviceSlotNumber = Index;
-                            PrepareConnectedInputControllerSettingEvents(numControllers, device, Index);
+                            if (setupOk)
+                            {
+                                HotplugController?.Invoke(this, device, Index);
+                            }
 
-                            HotplugController?.Invoke(this, device, Index);
                             break;
                         }
                     }
                 }
+
+                ReleaseUnassignedDevices();
             }
         }
 

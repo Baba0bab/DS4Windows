@@ -1126,7 +1126,7 @@ namespace DS4Windows
                                     sendOutputReport(true, true); // Kick Windows into noticing the disconnection.
                                     StopOutputUpdate();
                                     isDisconnecting = true;
-                                    Removal?.Invoke(this, EventArgs.Empty);
+                                    RunRemoval();
 
                                     timeoutExecuted = true;
                                     return;
@@ -1164,7 +1164,7 @@ namespace DS4Windows
                             sendOutputReport(true, true); // Kick Windows into noticing the disconnection.
                             StopOutputUpdate();
                             isDisconnecting = true;
-                            Removal?.Invoke(this, EventArgs.Empty);
+                            RunRemoval();
 
                             timeoutExecuted = true;
                             return;
@@ -1192,7 +1192,7 @@ namespace DS4Windows
                             readWaitEv.Reset();
                             StopOutputUpdate();
                             isDisconnecting = true;
-                            Removal?.Invoke(this, EventArgs.Empty);
+                            RunRemoval();
 
                             timeoutExecuted = true;
                             return;
@@ -1834,7 +1834,7 @@ namespace DS4Windows
 
                     if (callRemoval)
                     {
-                        Removal?.Invoke(this, EventArgs.Empty);
+                        RunRemoval();
 
                         //System.Threading.Tasks.Task.Factory.StartNew(() => { Removal?.Invoke(this, EventArgs.Empty); });
                     }
@@ -1866,7 +1866,7 @@ namespace DS4Windows
             {
                 isDisconnecting = true;
 
-                Removal?.Invoke(this, EventArgs.Empty);
+                RunRemoval();
 
                 //System.Threading.Tasks.Task.Factory.StartNew(() => { Removal?.Invoke(this, EventArgs.Empty); });
                 //Removal?.Invoke(this, EventArgs.Empty);
@@ -2011,9 +2011,38 @@ namespace DS4Windows
             return Mac;
         }
 
-        protected void RunRemoval()
+        /// <summary>
+        /// Tell every listener that the controller is gone. A listener that throws
+        /// must not stop the others: the one that forgets the controller in
+        /// DS4Devices would be skipped and the controller could never reconnect
+        /// </summary>
+        protected virtual void RunRemoval()
         {
-            Removal?.Invoke(this, EventArgs.Empty);
+            RaiseRemovalSafely(Removal);
+        }
+
+        /// <summary>
+        /// Classes that declare their own Removal event override RunRemoval and
+        /// pass their handlers here
+        /// </summary>
+        protected void RaiseRemovalSafely(EventHandler<EventArgs> handlers)
+        {
+            if (handlers == null)
+            {
+                return;
+            }
+
+            foreach (Delegate handler in handlers.GetInvocationList())
+            {
+                try
+                {
+                    ((EventHandler<EventArgs>)handler)(this, EventArgs.Empty);
+                }
+                catch (Exception ex)
+                {
+                    AppLogger.LogToGui($"Error while removing controller {Mac}: {ex.Message}", true);
+                }
+            }
         }
 
         public void removeReportHandlers()
