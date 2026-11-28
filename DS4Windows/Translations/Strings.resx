@@ -1573,4 +1573,49 @@ The release page will open so you can download the new version.</value>
   <data name="DeviceOptionsTip" xml:space="preserve">
     <value>Options per controller type: supported controllers, LED behavior, Joy-Con pairing…</value>
   </data>
+  <data name="Drivers" xml:space="preserve">
+    <value>Drivers</value>
+  </data>
+  <data name="DriverStatusNotInstalled" xml:space="preserve">
+    <value>Not installed</value>
+  </data>
+  <data name="DriverStatusObsolete" xml:space="preserve">
+    <value>Obsolete version, update required</value>
+  </data>
+  <data name="DriverStatusNotResponding" xml:space="preserve">
+    <value>Installed but not responding</value>
+  </data>
+  <data name="DriverStatusUpdateAvailable" xml:space="preserve">
+    <value>Update available</value>
+  </data>
+  <data name="DriverStatusDuplicate" xml:space="preserve">
+    <value>Several instances</value>
+  </data>
+  <data name="DriverStatusUpToDate" xml:space="preserve">
+    <value>Up to date</value>
+  </data>
+  <data name="DriverStatusDuplicateTip" xml:space="preserve">
+    <value>{0} ViGEmBus instances found. Duplicates can create ghost virtual controllers.</value>
+  </data>
+  <data name="DriverStatusControlBusyTip" xml:space="preserve">
+    <value>The HidHide control device is in use by another program (HidHide Configuration Client?).</value>
+  </data>
+  <data name="DriverStatusDriverVersion" xml:space="preserve">
+    <value>Driver: {0}</value>
+  </data>
+  <data name="DriverStatusPackageVersion" xml:space="preserve">
+    <value>Installed package: {0}</value>
+  </data>
+  <data name="DriverStatusLatestVersion" xml:space="preserve">
+    <value>Latest known: {0} (driver {1})</value>
+  </data>
+  <data name="SettingsApplication" xml:space="preserve">
+    <value>Application</value>
+  </data>
+  <data name="SettingsInterface" xml:space="preserve">
+    <value>Interface</value>
+  </data>
+  <data name="SettingsAdvanced" xml:space="preserve">
+    <value>Advanced</value>
+  </data>
 </root>

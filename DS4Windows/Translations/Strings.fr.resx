@@ -839,4 +839,49 @@ La page de la version va s'ouvrir pour télécharger la nouvelle version.</value
   <data name="DeviceOptionsTip" xml:space="preserve">
     <value>Options par type de manette : manettes prises en charge, comportement des LED, association des Joy-Con…</value>
   </data>
+  <data name="Drivers" xml:space="preserve">
+    <value>Pilotes</value>
+  </data>
+  <data name="DriverStatusNotInstalled" xml:space="preserve">
+    <value>Non installé</value>
+  </data>
+  <data name="DriverStatusObsolete" xml:space="preserve">
+    <value>Version obsolète, mise à jour nécessaire</value>
+  </data>
+  <data name="DriverStatusNotResponding" xml:space="preserve">
+    <value>Installé mais ne répond pas</value>
+  </data>
+  <data name="DriverStatusUpdateAvailable" xml:space="preserve">
+    <value>Mise à jour disponible</value>
+  </data>
+  <data name="DriverStatusDuplicate" xml:space="preserve">
+    <value>Plusieurs instances</value>
+  </data>
+  <data name="DriverStatusUpToDate" xml:space="preserve">
+    <value>À jour</value>
+  </data>
+  <data name="DriverStatusDuplicateTip" xml:space="preserve">
+    <value>{0} instances de ViGEmBus détectées. Les doublons peuvent créer des manettes virtuelles fantômes.</value>
+  </data>
+  <data name="DriverStatusControlBusyTip" xml:space="preserve">
+    <value>Le périphérique de contrôle HidHide est utilisé par un autre programme (Configuration Client HidHide ?).</value>
+  </data>
+  <data name="DriverStatusDriverVersion" xml:space="preserve">
+    <value>Pilote : {0}</value>
+  </data>
+  <data name="DriverStatusPackageVersion" xml:space="preserve">
+    <value>Paquet installé : {0}</value>
+  </data>
+  <data name="DriverStatusLatestVersion" xml:space="preserve">
+    <value>Dernière connue : {0} (pilote {1})</value>
+  </data>
+  <data name="SettingsApplication" xml:space="preserve">
+    <value>Application</value>
+  </data>
+  <data name="SettingsInterface" xml:space="preserve">
+    <value>Interface</value>
+  </data>
+  <data name="SettingsAdvanced" xml:space="preserve">
+    <value>Avancé</value>
+  </data>
 </root>

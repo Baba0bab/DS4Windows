@@ -4122,5 +4122,140 @@ namespace DS4WinWPF.Translations {
                 return ResourceManager.GetString("UpdaterWin.ChecksumMismatch", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Drivers.
+        /// </summary>
+        public static string Drivers {
+            get {
+                return ResourceManager.GetString("Drivers", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Not installed.
+        /// </summary>
+        public static string DriverStatusNotInstalled {
+            get {
+                return ResourceManager.GetString("DriverStatusNotInstalled", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Obsolete version, update required.
+        /// </summary>
+        public static string DriverStatusObsolete {
+            get {
+                return ResourceManager.GetString("DriverStatusObsolete", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Installed but not responding.
+        /// </summary>
+        public static string DriverStatusNotResponding {
+            get {
+                return ResourceManager.GetString("DriverStatusNotResponding", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Update available.
+        /// </summary>
+        public static string DriverStatusUpdateAvailable {
+            get {
+                return ResourceManager.GetString("DriverStatusUpdateAvailable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Several instances.
+        /// </summary>
+        public static string DriverStatusDuplicate {
+            get {
+                return ResourceManager.GetString("DriverStatusDuplicate", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Up to date.
+        /// </summary>
+        public static string DriverStatusUpToDate {
+            get {
+                return ResourceManager.GetString("DriverStatusUpToDate", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0} ViGEmBus instances found. Duplicates can create ghost virtual controllers..
+        /// </summary>
+        public static string DriverStatusDuplicateTip {
+            get {
+                return ResourceManager.GetString("DriverStatusDuplicateTip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The HidHide control device is in use by another program (HidHide Configuration Client?)..
+        /// </summary>
+        public static string DriverStatusControlBusyTip {
+            get {
+                return ResourceManager.GetString("DriverStatusControlBusyTip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Driver: {0}.
+        /// </summary>
+        public static string DriverStatusDriverVersion {
+            get {
+                return ResourceManager.GetString("DriverStatusDriverVersion", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Installed package: {0}.
+        /// </summary>
+        public static string DriverStatusPackageVersion {
+            get {
+                return ResourceManager.GetString("DriverStatusPackageVersion", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Latest known: {0} (driver {1}).
+        /// </summary>
+        public static string DriverStatusLatestVersion {
+            get {
+                return ResourceManager.GetString("DriverStatusLatestVersion", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Application.
+        /// </summary>
+        public static string SettingsApplication {
+            get {
+                return ResourceManager.GetString("SettingsApplication", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Interface.
+        /// </summary>
+        public static string SettingsInterface {
+            get {
+                return ResourceManager.GetString("SettingsInterface", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Advanced.
+        /// </summary>
+        public static string SettingsAdvanced {
+            get {
+                return ResourceManager.GetString("SettingsAdvanced", resourceCulture);
+            }
+        }
     }
 }

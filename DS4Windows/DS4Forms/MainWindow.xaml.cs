@@ -831,6 +831,11 @@ Suspend support not enabled.", true);
                 Global.Save();
             }
 
+            if (ReferenceEquals(e.OriginalSource, mainTabCon) && e.AddedItems.Contains(settingsTab))
+            {
+                _ = settingsWrapVM.RefreshDriverStatusAsync();
+            }
+
             if (mainTabCon.SelectedIndex == 4)
             {
                 lastMsgLb.Visibility = Visibility.Hidden;
@@ -1464,6 +1469,8 @@ Suspend support not enabled.", true);
 
                     settingsWrapVM.DriverCheckRefresh();
                 }
+
+                await settingsWrapVM.RefreshDriverStatusAsync();
             }
             catch { }
         }

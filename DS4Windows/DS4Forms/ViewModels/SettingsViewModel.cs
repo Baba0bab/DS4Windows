@@ -391,6 +391,39 @@ namespace DS4WinWPF.DS4Forms.ViewModels
         }
         public event EventHandler HidHideClientFoundChanged;
 
+        public DriverStatusItem ViGEmBusStatus { get; } = new DriverStatusItem("ViGEmBus");
+        public DriverStatusItem HidHideStatus { get; } = new DriverStatusItem("HidHide");
+        private bool driverStatusRefreshing;
+
+        /// <summary>
+        /// Check the drivers in the background and update the status rows.
+        /// Must be called from the UI thread.
+        /// </summary>
+        public async Task RefreshDriverStatusAsync()
+        {
+            if (driverStatusRefreshing)
+            {
+                return;
+            }
+
+            driverStatusRefreshing = true;
+            try
+            {
+                (DriverStatusInfo vigem, DriverStatusInfo hidHide) = await Task.Run(() =>
+                    (DriverStatus.CheckViGEmBus(), DriverStatus.CheckHidHide()));
+                ViGEmBusStatus.Update(vigem);
+                HidHideStatus.Update(hidHide);
+            }
+            catch (Exception)
+            {
+                // Keep the previous status if the check fails
+            }
+            finally
+            {
+                driverStatusRefreshing = false;
+            }
+        }
+
         private List<MonitorChoiceListing> absMonitorChoices = new List<MonitorChoiceListing>();
         public List<MonitorChoiceListing> AbsMonitorChoices => absMonitorChoices;
         public event EventHandler AbsMonitorChoicesChanged;

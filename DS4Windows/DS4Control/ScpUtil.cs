@@ -1035,6 +1035,40 @@ namespace DS4Windows
 
         private static void FindViGEmDeviceInfo()
         {
+            List<ViGEmBusInfo> tempViGEmBusInfoList = EnumerateViGEmBuses(NativeMethods.DIGCF_DEVICEINTERFACE);
+
+            // Iterate over list and find most recent version number
+            //IEnumerable<ViGEmBusInfo> tempResults = tempViGEmBusInfoList.Where(item => minSupportedViGEmBusVersionInfo.CompareTo(item.deviceVersion) <= 0);
+            Version latestKnown = new Version(BLANK_VIGEMBUS_VERSION);
+            string deviceInstanceId = string.Empty;
+            foreach (ViGEmBusInfo item in tempViGEmBusInfoList)
+            {
+                if (latestKnown.CompareTo(item.deviceVersion) <= 0)
+                {
+                    latestKnown = item.deviceVersion;
+                    deviceInstanceId = item.instanceId;
+                }
+            }
+
+            // Get bus info for most recent version found and save info
+            ViGEmBusInfo latestBusInfo =
+                tempViGEmBusInfoList.SingleOrDefault(item => item.instanceId == deviceInstanceId);
+            PopulateFromViGEmBusInfo(latestBusInfo);
+        }
+
+        /// <summary>
+        /// Driver versions of the ViGEmBus devices currently present on the system.
+        /// Does not touch the cached ViGEmBus info used by the service.
+        /// </summary>
+        public static List<Version> GetPresentViGEmBusVersions()
+        {
+            return EnumerateViGEmBuses(NativeMethods.DIGCF_DEVICEINTERFACE | NativeMethods.DIGCF_PRESENT)
+                .Select(item => item.deviceVersion ?? new Version(BLANK_VIGEMBUS_VERSION))
+                .ToList();
+        }
+
+        private static List<ViGEmBusInfo> EnumerateViGEmBuses(int flags)
+        {
             bool result = false;
             Guid deviceGuid = Guid.Parse(VIGEMBUS_GUID);
             NativeMethods.SP_DEVINFO_DATA deviceInfoData =
@@ -1057,7 +1091,7 @@ namespace DS4Windows
             List<ViGEmBusInfo> tempViGEmBusInfoList = new List<ViGEmBusInfo>();
 
             IntPtr deviceInfoSet = NativeMethods.SetupDiGetClassDevs(ref deviceGuid, null, 0,
-                NativeMethods.DIGCF_DEVICEINTERFACE);
+                flags);
             for (int i = 0; !result && NativeMethods.SetupDiEnumDeviceInfo(deviceInfoSet, i, ref deviceInfoData); i++)
             {
                 ViGEmBusInfo tempBusInfo = new ViGEmBusInfo();
@@ -1116,23 +1150,7 @@ namespace DS4Windows
                 NativeMethods.SetupDiDestroyDeviceInfoList(deviceInfoSet);
             }
 
-            // Iterate over list and find most recent version number
-            //IEnumerable<ViGEmBusInfo> tempResults = tempViGEmBusInfoList.Where(item => minSupportedViGEmBusVersionInfo.CompareTo(item.deviceVersion) <= 0);
-            Version latestKnown = new Version(BLANK_VIGEMBUS_VERSION);
-            string deviceInstanceId = string.Empty;
-            foreach (ViGEmBusInfo item in tempViGEmBusInfoList)
-            {
-                if (latestKnown.CompareTo(item.deviceVersion) <= 0)
-                {
-                    latestKnown = item.deviceVersion;
-                    deviceInstanceId = item.instanceId;
-                }
-            }
-
-            // Get bus info for most recent version found and save info
-            ViGEmBusInfo latestBusInfo =
-                tempViGEmBusInfoList.SingleOrDefault(item => item.instanceId == deviceInstanceId);
-            PopulateFromViGEmBusInfo(latestBusInfo);
+            return tempViGEmBusInfoList;
         }
 
         private static bool CheckForSysDevice(string searchHardwareId)

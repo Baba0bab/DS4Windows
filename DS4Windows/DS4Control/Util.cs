@@ -349,37 +349,146 @@ namespace DS4Windows
             return result;
         }
 
+        // MSI product code used by older HidHide installers. Newer releases
+        // (1.5.x) use a different product code that can change per version.
+        private const string HIDHIDE_LEGACY_UNINSTALL_KEY =
+            @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{48DD38C8-443E-4474-A249-AB32389E08F6}";
+        private const string HIDHIDE_VENDOR_KEY =
+            @"SOFTWARE\Nefarius Software Solutions e.U.\HidHide";
+        private const string UNINSTALL_ROOT_KEY =
+            @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall";
+
         /// <summary>
-        /// Use HidHide MSI registry info to try to find HidHideClient
+        /// Use HidHide registry info to try to find the HidHideClient
         /// install path. Return found path or string.Empty if path not found.
-        /// Good enough for me.
         /// </summary>
         /// <returns></returns>
         public static string GetHidHideClientPath()
         {
-            string result = string.Empty;
-            string installLocation =
-                Registry.GetValue(@"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{48DD38C8-443E-4474-A249-AB32389E08F6}", "InstallLocation", "")?.ToString() ?? string.Empty;
-            if (!string.IsNullOrEmpty(installLocation))
+            try
             {
-                string[] testPaths = new string[]
-                {
-                    Path.Combine(installLocation, "HidHideClient.exe"),
-                    Path.Combine(installLocation, "x64", "HidHideClient.exe"),
-                    Path.Combine(installLocation, "x86", "HidHideClient.exe"),
-                };
+                // HidHide installs a native driver, so its registry entries live
+                // in the native view. Read it explicitly so an x86 build of
+                // DS4Windows on a 64-bit OS does not get redirected to WOW6432Node.
+                RegistryView view = Environment.Is64BitOperatingSystem ?
+                    RegistryView.Registry64 : RegistryView.Default;
+                using RegistryKey hklm = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, view);
 
-                foreach (string testPath in testPaths)
+                foreach (string installLocation in GetHidHideInstallLocations(hklm))
                 {
-                    if (File.Exists(testPath))
+                    string found = FindHidHideClientExe(installLocation);
+                    if (!string.IsNullOrEmpty(found))
                     {
-                        result = testPath;
-                        break;
+                        return found;
+                    }
+                }
+            }
+            catch (Exception)
+            {
+                // Registry access problems: treat HidHideClient as not found
+            }
+
+            return string.Empty;
+        }
+
+        /// <summary>
+        /// Return the DisplayVersion of the installed program with the given
+        /// uninstall DisplayName, or string.Empty if not found.
+        /// </summary>
+        public static string GetInstalledPackageVersion(string displayName)
+        {
+            try
+            {
+                RegistryView view = Environment.Is64BitOperatingSystem ?
+                    RegistryView.Registry64 : RegistryView.Default;
+                using RegistryKey hklm = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, view);
+                using RegistryKey uninstallRoot = hklm.OpenSubKey(UNINSTALL_ROOT_KEY);
+                if (uninstallRoot != null)
+                {
+                    foreach (string subKeyName in uninstallRoot.GetSubKeyNames())
+                    {
+                        using RegistryKey entry = uninstallRoot.OpenSubKey(subKeyName);
+                        if (string.Equals(entry?.GetValue("DisplayName")?.ToString(), displayName,
+                            StringComparison.OrdinalIgnoreCase))
+                        {
+                            string version = entry.GetValue("DisplayVersion")?.ToString();
+                            if (!string.IsNullOrEmpty(version))
+                            {
+                                return version;
+                            }
+                        }
+                    }
+                }
+            }
+            catch (Exception)
+            {
+            }
+
+            return string.Empty;
+        }
+
+        private static System.Collections.Generic.IEnumerable<string> GetHidHideInstallLocations(RegistryKey hklm)
+        {
+            // 1. Vendor key written by current HidHide installers
+            using (RegistryKey vendorKey = hklm.OpenSubKey(HIDHIDE_VENDOR_KEY))
+            {
+                string path = vendorKey?.GetValue("Path")?.ToString();
+                if (!string.IsNullOrEmpty(path))
+                {
+                    yield return path;
+                }
+            }
+
+            // 2. Any uninstall entry named HidHide (product code changes between versions)
+            using (RegistryKey uninstallRoot = hklm.OpenSubKey(UNINSTALL_ROOT_KEY))
+            {
+                if (uninstallRoot != null)
+                {
+                    foreach (string subKeyName in uninstallRoot.GetSubKeyNames())
+                    {
+                        using RegistryKey entry = uninstallRoot.OpenSubKey(subKeyName);
+                        if (string.Equals(entry?.GetValue("DisplayName")?.ToString(), "HidHide",
+                            StringComparison.OrdinalIgnoreCase))
+                        {
+                            string path = entry.GetValue("InstallLocation")?.ToString();
+                            if (!string.IsNullOrEmpty(path))
+                            {
+                                yield return path;
+                            }
+                        }
                     }
                 }
             }
 
-            return result;
+            // 3. Legacy MSI product code from older HidHide releases
+            using (RegistryKey legacyKey = hklm.OpenSubKey(HIDHIDE_LEGACY_UNINSTALL_KEY))
+            {
+                string path = legacyKey?.GetValue("InstallLocation")?.ToString();
+                if (!string.IsNullOrEmpty(path))
+                {
+                    yield return path;
+                }
+            }
+        }
+
+        private static string FindHidHideClientExe(string installLocation)
+        {
+            string[] testPaths = new string[]
+            {
+                Path.Combine(installLocation, "HidHideClient.exe"),
+                Path.Combine(installLocation, "x64", "HidHideClient.exe"),
+                Path.Combine(installLocation, "x86", "HidHideClient.exe"),
+            };
+
+            foreach (string testPath in testPaths)
+            {
+                if (File.Exists(testPath))
+                {
+                    return testPath;
+                }
+            }
+
+            return string.Empty;
         }
     }
 }
