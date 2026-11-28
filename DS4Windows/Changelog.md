@@ -1,3 +1,25 @@
+## Version 4.1.2
+
+**Controller detection**
+* A controller that cannot be read or opened no longer hides the other controllers. Supported controllers that cannot be opened are written to the log with the reason (for example "used by another application"), and each scan logs a one-line summary of what it found when the result changes
+* Controllers that Windows lists but cannot use are repaired: a disabled device is enabled again and a device that failed to start is restarted, through the elevated helper when needed. Other Device Manager problems, and a Bluetooth controller connected without a HID device, are reported once in the log with what to do
+* DS4Windows now rescans by itself while a supported controller is present but unused, instead of waiting for the next Windows device change. The delay grows from 5 seconds to 2 minutes while nothing changes
+* A controller whose setup failed, or that got no free slot, is now released properly, so it is no longer refused as a duplicate when it reconnects until DS4Windows is restarted
+
+**Startup and sleep**
+* If ViGEmBus is missing or not ready when DS4Windows starts (Windows startup, resume from sleep, driver update), starting is retried with a growing delay instead of giving up
+* Every wake up from sleep is now handled, not only the ones started by the user, and the Start button is enabled again if starting fails
+
+**User interface**
+* Controller Readings and the binding window stay readable in the dark theme (Input Delay, L2/R2 labels, highlighted keys, Default and Unbound buttons). The About link uses the theme accent
+* Long tooltips wrap instead of spanning the whole screen
+* The tooltips of the macro options and of the auto profile debug option are shown again, now with a French translation
+* The Settings tab options whose effect is not obvious now have a tooltip, in English and French
+
+**Fixes**
+* Fixed a crash in the profile editor when a button of the controller picture was activated without hovering it first (keyboard, touch or UI Automation)
+* The startup logs now show the correct Windows version and release ID, architecture, program path and HidHide version
+
 ## Version 4.1.1
 
 **Controller detection**
