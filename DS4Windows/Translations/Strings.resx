@@ -1595,10 +1595,10 @@ The release page will open so you can download the new version.</value>
     <value>Up to date</value>
   </data>
   <data name="DriverStatusDuplicateTip" xml:space="preserve">
-    <value>{0} ViGEmBus instances found. Duplicates can create ghost virtual controllers.</value>
+    <value>{0} ViGEmBus buses are installed, but only one is needed. This usually happens when ViGEmBus was installed several times over older versions. The extra buses can cause ghost virtual controllers or connection problems.</value>
   </data>
   <data name="DriverStatusControlBusyTip" xml:space="preserve">
-    <value>The HidHide control device is in use by another program (HidHide Configuration Client?).</value>
+    <value>The HidHide control device is in use by another program, probably the HidHide Configuration Client. Close it, then reopen this tab to check HidHide again.</value>
   </data>
   <data name="DriverStatusDriverVersion" xml:space="preserve">
     <value>Driver: {0}</value>
@@ -1617,5 +1617,25 @@ The release page will open so you can download the new version.</value>
   </data>
   <data name="SettingsAdvanced" xml:space="preserve">
     <value>Advanced</value>
+  </data>
+  <data name="DriverStatusDuplicateFix" xml:space="preserve">
+    <value>How to fix:
+1. Click Stop in DS4Windows.
+2. Click "Open Device Manager" below (administrator rights needed).
+3. Expand "System devices".
+4. Keep one "Nefarius Virtual Gamepad Emulation Bus". On each of the others, right-click &gt; Uninstall device, without ticking the option that deletes the driver.
+5. Start DS4Windows again. Leave the buses of other software (Oculus, etc.) alone.</value>
+  </data>
+  <data name="DriverStatusFixInstall" xml:space="preserve">
+    <value>To fix: click "Controller/Driver Setup" below.</value>
+  </data>
+  <data name="DriverStatusFixUpdate" xml:space="preserve">
+    <value>To update: click "Controller/Driver Setup" below and install the latest version.</value>
+  </data>
+  <data name="DriverStatusFixNotResponding" xml:space="preserve">
+    <value>To fix: restart Windows. If the problem remains, reinstall the driver with "Controller/Driver Setup" below.</value>
+  </data>
+  <data name="OpenDeviceManager" xml:space="preserve">
+    <value>Open Device Manager</value>
   </data>
 </root>

@@ -1475,6 +1475,25 @@ Suspend support not enabled.", true);
             catch { }
         }
 
+        private void DeviceManagerBtn_Click(object sender, RoutedEventArgs e)
+        {
+            // Removing devices needs administrator rights
+            ProcessStartInfo startInfo = new ProcessStartInfo("mmc.exe", "devmgmt.msc")
+            {
+                Verb = "runas",
+                UseShellExecute = true,
+            };
+
+            try
+            {
+                using Process temp = Process.Start(startInfo);
+            }
+            catch (System.ComponentModel.Win32Exception)
+            {
+                // UAC prompt declined
+            }
+        }
+
         private void CheckUpdatesBtn_Click(object sender, RoutedEventArgs e)
         {
             Task.Run(() =>

@@ -4257,5 +4257,50 @@ namespace DS4WinWPF.Translations {
                 return ResourceManager.GetString("SettingsAdvanced", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to How to fix:.
+        /// </summary>
+        public static string DriverStatusDuplicateFix {
+            get {
+                return ResourceManager.GetString("DriverStatusDuplicateFix", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to To fix: click "Controller/Driver Setup" below..
+        /// </summary>
+        public static string DriverStatusFixInstall {
+            get {
+                return ResourceManager.GetString("DriverStatusFixInstall", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to To update: click "Controller/Driver Setup" below and install the latest version..
+        /// </summary>
+        public static string DriverStatusFixUpdate {
+            get {
+                return ResourceManager.GetString("DriverStatusFixUpdate", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to To fix: restart Windows. If the problem remains, reinstall the driver with "Controller/Driver Setup" below..
+        /// </summary>
+        public static string DriverStatusFixNotResponding {
+            get {
+                return ResourceManager.GetString("DriverStatusFixNotResponding", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Open Device Manager.
+        /// </summary>
+        public static string OpenDeviceManager {
+            get {
+                return ResourceManager.GetString("OpenDeviceManager", resourceCulture);
+            }
+        }
     }
 }

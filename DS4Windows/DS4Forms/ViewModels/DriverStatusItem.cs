@@ -48,6 +48,10 @@ namespace DS4WinWPF.DS4Forms.ViewModels
         /// <summary>Tooltip text</summary>
         public string Details => details;
 
+        private bool showDeviceManagerLink;
+        /// <summary>Several driver instances found: offer to open Device Manager</summary>
+        public bool ShowDeviceManagerLink => showDeviceManagerLink;
+
         public event PropertyChangedEventHandler PropertyChanged;
 
         public DriverStatusItem(string name)
@@ -94,11 +98,37 @@ namespace DS4WinWPF.DS4Forms.ViewModels
 
             lines.Add(string.Format(Strings.DriverStatusLatestVersion,
                 info.LatestPackageVersion, info.LatestDriverVersion));
+
+            string fixText = FixText(info);
+            if (!string.IsNullOrEmpty(fixText))
+            {
+                lines.Add(string.Empty);
+                lines.Add(fixText);
+            }
+
             details = string.Join("\n", lines);
+            showDeviceManagerLink = info.Reason == DriverStatusReason.DuplicateInstances;
 
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(StatusBrush)));
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Summary)));
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Details)));
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(ShowDeviceManagerLink)));
+        }
+
+        /// <summary>
+        /// What the user can do about the current state, or empty when nothing is needed
+        /// </summary>
+        private static string FixText(DriverStatusInfo info)
+        {
+            return info.Reason switch
+            {
+                DriverStatusReason.NotInstalled => Strings.DriverStatusFixInstall,
+                DriverStatusReason.Obsolete => Strings.DriverStatusFixUpdate,
+                DriverStatusReason.UpdateAvailable => Strings.DriverStatusFixUpdate,
+                DriverStatusReason.NotResponding => Strings.DriverStatusFixNotResponding,
+                DriverStatusReason.DuplicateInstances => Strings.DriverStatusDuplicateFix,
+                _ => string.Empty,
+            };
         }
 
         private static string ReasonText(DriverStatusInfo info)

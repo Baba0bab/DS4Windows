@@ -357,12 +357,19 @@
                             <StackPanel>
                                 <StackPanel.Resources>
                                     <DataTemplate x:Key="DriverStatusRowTemplate">
-                                        <StackPanel Orientation="Horizontal" Background="Transparent"
-                                                    ToolTip="{Binding Details, Mode=OneWay}">
+                                        <!-- The tooltip explains the state and how to fix it; the info icon shows it exists -->
+                                        <StackPanel Orientation="Horizontal" Background="Transparent" Cursor="Help"
+                                                    ToolTipService.ShowDuration="120000" ToolTipService.InitialShowDelay="200">
+                                            <StackPanel.ToolTip>
+                                                <TextBlock Text="{Binding Details, Mode=OneWay}" TextWrapping="Wrap" MaxWidth="460" />
+                                            </StackPanel.ToolTip>
                                             <Ellipse Width="10" Height="10" Fill="{Binding StatusBrush, Mode=OneWay}"
                                                      VerticalAlignment="Center" Margin="0,0,8,0" />
                                             <TextBlock Text="{Binding Name, Mode=OneTime}" FontWeight="SemiBold" Margin="0,0,8,0" />
-                                            <TextBlock Text="{Binding Summary, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text="{Binding Summary, Mode=OneWay}" TextTrimming="CharacterEllipsis"
+                                                       AutomationProperties.HelpText="{Binding Details, Mode=OneWay}" />
+                                            <TextBlock Text="&#xE946;" FontFamily="Segoe MDL2 Assets" FontSize="13" VerticalAlignment="Center"
+                                                       Margin="8,0,0,0" Opacity="0.7" />
                                         </StackPanel>
                                     </DataTemplate>
                                 </StackPanel.Resources>
@@ -370,6 +377,10 @@
                                                 ContentTemplate="{StaticResource DriverStatusRowTemplate}" Focusable="False" />
                                 <ContentControl Content="{Binding HidHideStatus, Mode=OneTime}" Margin="{StaticResource spaceMargin}"
                                                 ContentTemplate="{StaticResource DriverStatusRowTemplate}" Focusable="False" />
+                                <Button x:Name="deviceManagerBtn" Style="{StaticResource SettingsLink}" Click="DeviceManagerBtn_Click"
+                                        Visibility="{Binding ViGEmBusStatus.ShowDeviceManagerLink, Converter={StaticResource BooleanToVisibilityConverter}, Mode=OneWay}">
+                                    <TextBlock Text="{lex:Loc OpenDeviceManager}" TextDecorations="Underline" Foreground="{DynamicResource AccentColor}" Cursor="Hand" />
+                                </Button>
                                 <Button x:Name="driverSetupBtn" Style="{StaticResource SettingsLink}" Click="DriverSetupBtn_Click">
                                     <TextBlock Text="{lex:Loc DriverSetup}" TextDecorations="Underline" Foreground="{DynamicResource AccentColor}" Cursor="Hand" />
                                 </Button>

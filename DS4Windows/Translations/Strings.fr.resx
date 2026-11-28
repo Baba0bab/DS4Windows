@@ -861,10 +861,10 @@ La page de la version va s'ouvrir pour télécharger la nouvelle version.</value
     <value>À jour</value>
   </data>
   <data name="DriverStatusDuplicateTip" xml:space="preserve">
-    <value>{0} instances de ViGEmBus détectées. Les doublons peuvent créer des manettes virtuelles fantômes.</value>
+    <value>{0} bus ViGEmBus sont installés alors qu'un seul suffit. Cela arrive en général quand ViGEmBus a été installé plusieurs fois par-dessus d'anciennes versions. Les bus en trop peuvent créer des manettes virtuelles fantômes ou des problèmes de connexion.</value>
   </data>
   <data name="DriverStatusControlBusyTip" xml:space="preserve">
-    <value>Le périphérique de contrôle HidHide est utilisé par un autre programme (Configuration Client HidHide ?).</value>
+    <value>Le périphérique de contrôle HidHide est utilisé par un autre programme, sans doute le Configuration Client HidHide. Fermez-le, puis rouvrez cet onglet pour revérifier HidHide.</value>
   </data>
   <data name="DriverStatusDriverVersion" xml:space="preserve">
     <value>Pilote : {0}</value>
@@ -883,5 +883,25 @@ La page de la version va s'ouvrir pour télécharger la nouvelle version.</value
   </data>
   <data name="SettingsAdvanced" xml:space="preserve">
     <value>Avancé</value>
+  </data>
+  <data name="DriverStatusDuplicateFix" xml:space="preserve">
+    <value>Pour corriger :
+1. Cliquez sur Arrêter dans DS4Windows.
+2. Cliquez sur « Ouvrir le Gestionnaire de périphériques » ci-dessous (droits administrateur nécessaires).
+3. Dépliez « Périphériques système ».
+4. Gardez un seul « Nefarius Virtual Gamepad Emulation Bus ». Sur chacun des autres, faites clic droit &gt; Désinstaller l'appareil, sans cocher l'option qui supprime le pilote.
+5. Relancez DS4Windows. Ne touchez pas aux bus d'autres logiciels (Oculus, etc.).</value>
+  </data>
+  <data name="DriverStatusFixInstall" xml:space="preserve">
+    <value>Pour corriger : cliquez sur « Installer les pilotes » ci-dessous.</value>
+  </data>
+  <data name="DriverStatusFixUpdate" xml:space="preserve">
+    <value>Pour mettre à jour : cliquez sur « Installer les pilotes » ci-dessous et installez la dernière version.</value>
+  </data>
+  <data name="DriverStatusFixNotResponding" xml:space="preserve">
+    <value>Pour corriger : redémarrez Windows. Si le problème persiste, réinstallez le pilote avec « Installer les pilotes » ci-dessous.</value>
+  </data>
+  <data name="OpenDeviceManager" xml:space="preserve">
+    <value>Ouvrir le Gestionnaire de périphériques</value>
   </data>
 </root>
