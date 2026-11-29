@@ -1,3 +1,12 @@
+## Version 4.2.1
+
+**Updates**
+* A "Check for updates now" button is in the Application section of the Settings tab, under the update interval. It works even when the automatic check is off
+* Turning off "Check for updates at DS4Windows startup" keeps the interval, so it comes back when the check is turned on again. The interval starts at 1: the check box is what turns the automatic check off
+
+**User interface**
+* The Device Options window is organized in sections (Supported controllers, Log, Detected Controllers) with space between the options, and the options of the selected controller have more margin
+
 ## Version 4.2.0
 
 **Drivers**
