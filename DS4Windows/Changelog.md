@@ -1,3 +1,14 @@
+## Version 4.2.0
+
+**Drivers**
+* The Settings tab shows the state of ViGEmBus and HidHide with a colored dot: grey when not installed, red when obsolete or not responding, orange when an update is available or several ViGEmBus buses are installed, green when up to date. The check runs when the Settings tab opens and after the driver setup
+* The tooltip of each driver gives the loaded driver version, the installed package version, the latest known release and what to do to fix the state. When several ViGEmBus buses are installed, it explains how to remove the extra ones and an "Open Device Manager" link is shown
+* The HidHide Configuration Client link is shown again with HidHide 1.5.x (its install path was read from an installer ID that changed)
+
+**User interface**
+* The Settings tab is organized in sections (Application, Controllers, Drivers, Interface, Utils, OSC, UDP Server, Advanced). A section is never split: only the number of columns follows the window width, and the page scrolls vertically
+* The labels of the Settings tab are aligned with the check boxes
+
 ## Version 4.1.2
 
 **Controller detection**
