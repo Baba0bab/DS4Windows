@@ -49,7 +49,7 @@ namespace DS4WinWPF.DS4Forms
 
             deviceOptsVM = new ControllerRegDeviceOptsViewModel(deviceOptions, service);
 
-            devOptionsDockPanel.DataContext = deviceOptsVM;
+            devOptionsRoot.DataContext = deviceOptsVM;
             deviceOptsVM.ControllerSelectedIndexChanged += ChangeActiveDeviceTab;
         }
 
@@ -86,7 +86,7 @@ namespace DS4WinWPF.DS4Forms
         {
             deviceOptsVM.SaveControllerConfigs();
 
-            devOptionsDockPanel.DataContext = null;
+            devOptionsRoot.DataContext = null;
         }
 
     }

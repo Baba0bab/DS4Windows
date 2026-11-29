@@ -537,7 +537,7 @@ namespace DS4WinWPF.Translations {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Check For Update Now.
+        ///   Looks up a localized string similar to Check for updates now.
         /// </summary>
         public static string CheckUpdateNow {
             get {
@@ -4300,6 +4300,24 @@ namespace DS4WinWPF.Translations {
         public static string OpenDeviceManager {
             get {
                 return ResourceManager.GetString("OpenDeviceManager", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Looks for a newer version of DS4Windows right away, even when the automatic check is turned off.
+        /// </summary>
+        public static string CheckUpdateNowTip {
+            get {
+                return ResourceManager.GetString("CheckUpdateNowTip", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Supported controllers.
+        /// </summary>
+        public static string ControllerRegOptWin_SupportedControllers {
+            get {
+                return ResourceManager.GetString("ControllerRegOptWin.SupportedControllers", resourceCulture);
             }
         }
     }

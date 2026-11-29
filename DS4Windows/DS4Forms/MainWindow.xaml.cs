@@ -1496,6 +1496,9 @@ Suspend support not enabled.", true);
 
         private void CheckUpdatesBtn_Click(object sender, RoutedEventArgs e)
         {
+            // Disabled until the check and the updater window are done, so a
+            // second click does not start another check
+            checkUpdatesBtn.IsEnabled = false;
             Task.Run(() =>
             {
                 try
@@ -1510,6 +1513,10 @@ Suspend support not enabled.", true);
                     Dispatcher.Invoke(() => MessageBox.Show(Strings.FailedToRetrieveLatestVersion, "DS4Windows Updater"));
                     // bubble the exception up to allow to see what's wrong in the log
                     throw;
+                }
+                finally
+                {
+                    Dispatcher.BeginInvoke((Action)(() => checkUpdatesBtn.IsEnabled = true));
                 }
             });
         }

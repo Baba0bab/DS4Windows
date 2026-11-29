@@ -154,7 +154,7 @@
     <value>Cancel</value>
   </data>
   <data name="CheckUpdateNow" xml:space="preserve">
-    <value>Check For Update Now</value>
+    <value>Check for updates now</value>
   </data>
   <data name="CheckUpdateStartup" xml:space="preserve">
     <value>Check for updates at DS4Windows startup</value>
@@ -1526,7 +1526,7 @@ The release page will open so you can download the new version.</value>
     <value>Default follows the light or dark mode chosen for apps in the Windows settings.</value>
   </data>
   <data name="CheckEveryTip" xml:space="preserve">
-    <value>Minimum time between two automatic checks. The check runs when DS4Windows starts, only if this much time has passed since the previous one. 0 turns automatic checks off.</value>
+    <value>Minimum time between two automatic checks. The check runs when DS4Windows starts, only if this much time has passed since the previous one.</value>
   </data>
   <data name="EnableOscServerTip" xml:space="preserve">
     <value>Lets other programs drive the controllers by sending OSC messages (/ds4windows/&lt;controller&gt;/…) to this UDP port.</value>
@@ -1637,5 +1637,11 @@ The release page will open so you can download the new version.</value>
   </data>
   <data name="OpenDeviceManager" xml:space="preserve">
     <value>Open Device Manager</value>
+  </data>
+  <data name="CheckUpdateNowTip" xml:space="preserve">
+    <value>Looks for a newer version of DS4Windows right away, even when the automatic check is turned off.</value>
+  </data>
+  <data name="ControllerRegOptWin.SupportedControllers" xml:space="preserve">
+    <value>Supported controllers</value>
   </data>
 </root>

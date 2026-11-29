@@ -303,12 +303,15 @@
                                         ToolTip="{lex:Loc CheckEveryTip}" ToolTipService.ShowOnDisabled="True">
                                     <Label Content="{lex:Loc CheckEvery}" />
                                     <xctk:IntegerUpDown d:IsHidden="True" Value="{Binding CheckEvery}" MinWidth="30" Margin="8,0,0,0"
-                                                    ButtonSpinnerLocation="Right" Increment="1" Maximum="30" Minimum="0" />
+                                                    ButtonSpinnerLocation="Right" Increment="1" Maximum="30" Minimum="1" />
                                     <ComboBox SelectedIndex="{Binding CheckEveryUnit,FallbackValue=1}" Margin="8,0,0,0" Foreground="{DynamicResource ForegroundColor}" MinWidth="60">
                                         <ComboBoxItem Content="{lex:Loc Hours}" />
                                         <ComboBoxItem Content="{lex:Loc Days}" />
                                     </ComboBox>
                                 </StackPanel>
+                                <Button x:Name="checkUpdatesBtn" HorizontalAlignment="Left" Padding="12,2" Margin="{StaticResource spaceMargin}"
+                                        Content="{lex:Loc CheckUpdateNow}" Click="CheckUpdatesBtn_Click"
+                                        ToolTip="{lex:Loc CheckUpdateNowTip}" />
                                 <StackPanel Orientation="Horizontal" Margin="{StaticResource spaceMargin}" ToolTip="{lex:Loc ProcessPriorityTip}">
                                     <Label Content="{lex:Loc ProcessPriority}" ContentStringFormat="{}{0}:"/>
                                     <ComboBox x:Name="ProcessPriorityComboBox" Margin="10,0,0,0" SelectedIndex="{Binding ProcessPriorityIndex}" SelectionChanged="ProcessPriorityComboBox_OnSelectionChanged" />
@@ -443,9 +446,6 @@
                                 </Button>
                                 <Button x:Name="xinputCheckerBtn" Style="{StaticResource SettingsLink}" Click="XinputCheckerBtn_Click" ToolTip="{lex:Loc XInputCheckerTip}">
                                     <TextBlock Text="{lex:Loc XInputChecker}" TextDecorations="Underline" Foreground="{DynamicResource AccentColor}" Cursor="Hand" />
-                                </Button>
-                                <Button x:Name="checkUpdatesBtn" Style="{StaticResource SettingsLink}" Click="CheckUpdatesBtn_Click">
-                                    <TextBlock Text="{lex:Loc CheckUpdateNow}" TextDecorations="Underline" Foreground="{DynamicResource AccentColor}" Cursor="Hand" />
                                 </Button>
                                 <Button x:Name="checklogViewBtn" Style="{StaticResource SettingsLink}" Click="ChecklogViewBtn_Click">
                                     <TextBlock Text="{lex:Loc Changelog}" TextDecorations="Underline" Foreground="{DynamicResource AccentColor}" Cursor="Hand" />

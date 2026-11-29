@@ -9,66 +9,87 @@
         lex:ResxLocalizationProvider.DefaultAssembly="DS4Windows"
         lex:ResxLocalizationProvider.DefaultDictionary="Strings"
         mc:Ignorable="d"
-        Title="{lex:Loc ControllerRegOptWin.WinTitle}" Height="450" Width="800"
+        Title="{lex:Loc ControllerRegOptWin.WinTitle}" Height="520" Width="820" MinHeight="420" MinWidth="640"
         Style="{DynamicResource WindowStyle}" Closed="Window_Closed">
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter"/>
+        <!-- Same spacing as the Settings tab: 8 between rows, 8 inside each section -->
+        <Thickness x:Key="rowMargin" Left="0" Top="0" Right="0" Bottom="8" />
+        <Style x:Key="OptionsCard" TargetType="GroupBox" BasedOn="{StaticResource {x:Type GroupBox}}">
+            <Setter Property="Padding" Value="8,8,8,0" />
+            <Setter Property="Margin" Value="0,0,0,12" />
+        </Style>
+        <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}">
+            <Setter Property="Margin" Value="{StaticResource rowMargin}" />
+        </Style>
+        <Style TargetType="Label" BasedOn="{StaticResource {x:Type Label}}">
+            <Setter Property="Padding" Value="0,5,5,5" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
     </Window.Resources>
-    <DockPanel x:Name="devOptionsDockPanel" Margin="4">
-        <DockPanel>
-            <StackPanel DockPanel.Dock="Top">
-                <CheckBox Content="{lex:Loc ControllerSupportDS4}" IsChecked="{Binding DS4DeviceOpts.Enabled}" />
-                <CheckBox Content="{lex:Loc ControllerSupportDualSense}" IsChecked="{Binding DSDeviceOpts.Enabled}" />
-                <CheckBox Content="{lex:Loc ControllerSupportSwitchPro}" IsChecked="{Binding SwitchProDeviceOpts.Enabled}" />
-                <CheckBox Content="{lex:Loc ControllerSupportJoyCon}" IsChecked="{Binding JoyConDeviceOpts.Enabled}" />
-                <CheckBox Content="{lex:Loc ControllerSupportDS3}" IsChecked="{Binding DS3DeviceOpts.Enabled}" />
-                <CheckBox Content="{lex:Loc ControllerSupportMoonlight}" IsChecked="{Binding UseMoonlight}" />
-                <CheckBox Content="{lex:Loc AdvancedSupport}" IsChecked="{Binding UseAdvancedMoonlight}"
-                          Visibility="{Binding Path=UseMoonlight, Converter={StaticResource BooleanToVisibilityConverter}}" Margin="20 0 0 0"/>
-                <TextBlock>
-                    <Hyperlink NavigateUri="https://github.com/schmaldeo/DS4Windows/blob/moonlight/doc/moonlight_support.md"
-                               RequestNavigate="Hyperlink_RequestNavigate">
-                        About virtual controller support
-                    </Hyperlink>
-                </TextBlock>
-            </StackPanel>
+    <Grid x:Name="devOptionsRoot" Margin="12">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" MinWidth="280" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
 
-            <StackPanel DockPanel.Dock="Top" Margin="0,16,0,0">
-                <CheckBox Content="{lex:Loc EnableVerboseLog}" IsChecked="{Binding VerboseLogMessages}" ToolTip="{lex:Loc EnableVerboseLogTip}"/>
-            </StackPanel>
-            
-            <DockPanel DockPanel.Dock="Bottom" Margin="0,20,0,0">
-                <Label Content="{lex:Loc DetectedControllers}" ContentStringFormat="{}{0}:" DockPanel.Dock="Top" FontWeight="Bold" />
+        <!-- Left: global options and the list of connected controllers -->
+        <DockPanel Grid.Column="0">
+            <GroupBox Header="{lex:Loc ControllerRegOptWin.SupportedControllers}" Style="{StaticResource OptionsCard}" DockPanel.Dock="Top">
+                <StackPanel>
+                    <CheckBox Content="{lex:Loc ControllerSupportDS4}" IsChecked="{Binding DS4DeviceOpts.Enabled}" />
+                    <CheckBox Content="{lex:Loc ControllerSupportDualSense}" IsChecked="{Binding DSDeviceOpts.Enabled}" />
+                    <CheckBox Content="{lex:Loc ControllerSupportSwitchPro}" IsChecked="{Binding SwitchProDeviceOpts.Enabled}" />
+                    <CheckBox Content="{lex:Loc ControllerSupportJoyCon}" IsChecked="{Binding JoyConDeviceOpts.Enabled}" />
+                    <CheckBox Content="{lex:Loc ControllerSupportDS3}" IsChecked="{Binding DS3DeviceOpts.Enabled}" />
+                    <CheckBox Content="{lex:Loc ControllerSupportMoonlight}" IsChecked="{Binding UseMoonlight}" />
+                    <CheckBox Content="{lex:Loc AdvancedSupport}" IsChecked="{Binding UseAdvancedMoonlight}" Margin="24,0,0,8"
+                              Visibility="{Binding Path=UseMoonlight, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                    <TextBlock Margin="{StaticResource rowMargin}">
+                        <Hyperlink NavigateUri="https://github.com/schmaldeo/DS4Windows/blob/moonlight/doc/moonlight_support.md"
+                                   RequestNavigate="Hyperlink_RequestNavigate">
+                            About virtual controller support
+                        </Hyperlink>
+                    </TextBlock>
+                </StackPanel>
+            </GroupBox>
+
+            <GroupBox Header="{lex:Loc Log}" Style="{StaticResource OptionsCard}" DockPanel.Dock="Top">
+                <CheckBox Content="{lex:Loc EnableVerboseLog}" IsChecked="{Binding VerboseLogMessages}" ToolTip="{lex:Loc EnableVerboseLogTip}" />
+            </GroupBox>
+
+            <!-- Last child: takes the remaining height -->
+            <GroupBox Header="{lex:Loc DetectedControllers}" Style="{StaticResource OptionsCard}" Padding="8" Margin="0">
                 <ListBox x:Name="controllerListBox" ItemsSource="{Binding CurrentInputDevices}" SelectedIndex="{Binding ControllerSelectedIndex}"
-                      Margin="0,8,0,0">
+                         MinHeight="60">
                     <ListBox.ItemTemplate>
                         <DataTemplate>
-                            <TextBlock Text="{Binding IdText}" />
+                            <TextBlock Text="{Binding IdText}" Margin="0,2" />
                         </DataTemplate>
                     </ListBox.ItemTemplate>
                 </ListBox>
-            </DockPanel>
-            
+            </GroupBox>
         </DockPanel>
 
-        <TabControl x:Name="deviceSettingsTabControl" DockPanel.Dock="Right" SelectedIndex="{Binding CurrentTabSelectedIndex}" Margin="40,4,4,4">
+        <!-- Right: options of the controller selected in the list -->
+        <TabControl x:Name="deviceSettingsTabControl" Grid.Column="1" SelectedIndex="{Binding CurrentTabSelectedIndex}" Margin="16,0,0,0">
             <TabItem Header="Blank" Visibility="Collapsed">
             </TabItem>
 
             <TabItem x:Name="ds4OptsTabItem" Header="DS4" Visibility="Collapsed">
-                <StackPanel Visibility="{Binding Visible, Converter={StaticResource BooleanToVisibilityConverter}}" Margin="4">
+                <StackPanel Visibility="{Binding Visible, Converter={StaticResource BooleanToVisibilityConverter}}" Margin="12">
                     <CheckBox Content="{lex:Loc Copycat}" IsChecked="{Binding Options.IsCopyCat, FallbackValue='False'}" ToolTip="{lex:Loc CopycatTip}" />
                 </StackPanel>
             </TabItem>
-            
+
             <TabItem x:Name="dualSenseOptsTabItem" Header="DualSense" Visibility="Collapsed">
-                <StackPanel Visibility="{Binding Visible, Converter={StaticResource BooleanToVisibilityConverter}}" Margin="4">
-                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                <StackPanel Visibility="{Binding Visible, Converter={StaticResource BooleanToVisibilityConverter}}" Margin="12">
+                    <StackPanel Orientation="Horizontal" Margin="{StaticResource rowMargin}">
                         <Label Content="{lex:Loc ControllerRegOptWin.PlayerLEDMode}" ContentStringFormat="{}{0}:" />
                         <ComboBox ItemsSource="{Binding Path=DsLEDModes}" DisplayMemberPath="DisplayName" SelectedValuePath="ChoiceValue" SelectedValue="{Binding Options.LedMode}" Margin="8,0,0,0" />
                     </StackPanel>
 
-                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                    <StackPanel Orientation="Horizontal" Margin="{StaticResource rowMargin}">
                         <Label Content="{lex:Loc ControllerRegOptWin.MuteLEDMode}" ContentStringFormat="{}{0}:" />
                         <ComboBox ItemsSource="{Binding Path=DsMuteLEDModes}" DisplayMemberPath="DisplayName" SelectedValuePath="ChoiceValue" SelectedValue="{Binding Options.MuteLedMode}" Margin="8,0,0,0" />
                     </StackPanel>
@@ -76,35 +97,35 @@
             </TabItem>
 
             <TabItem x:Name="switchProOptsTabItem" Header="Switch Pro" Visibility="Collapsed">
-                <StackPanel Visibility="{Binding Visible, Converter={StaticResource BooleanToVisibilityConverter}}" Margin="4">
-                    <TextBlock Foreground="#FFDE4343" FontWeight="Bold">
+                <StackPanel Visibility="{Binding Visible, Converter={StaticResource BooleanToVisibilityConverter}}" Margin="12">
+                    <TextBlock Foreground="#FFDE4343" FontWeight="Bold" Margin="0,0,0,12" TextWrapping="Wrap">
                         <Run Text="*  -  " />
                         <Run Text="{lex:Loc ChangeOnNewDeviceConn}" />
                     </TextBlock>
 
-                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                        <TextBlock Text="*" Foreground="Red" />
-                        <CheckBox Content="{lex:Loc ControllerRegOptWin.EnableHomeLED}" IsChecked="{Binding Options.EnableHomeLED, FallbackValue='False'}" Margin="8,0,0,0" />
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="*" Foreground="Red" Margin="0,0,8,8" />
+                        <CheckBox Content="{lex:Loc ControllerRegOptWin.EnableHomeLED}" IsChecked="{Binding Options.EnableHomeLED, FallbackValue='False'}" />
                     </StackPanel>
                 </StackPanel>
             </TabItem>
 
             <TabItem x:Name="joyConOptsTabItem" Header="JoyCon" Visibility="Collapsed">
-                <StackPanel Visibility="{Binding Visible, Converter={StaticResource BooleanToVisibilityConverter}}" Margin="4">
-                    <TextBlock Foreground="#FFDE4343" FontWeight="Bold">
+                <StackPanel Visibility="{Binding Visible, Converter={StaticResource BooleanToVisibilityConverter}}" Margin="12">
+                    <TextBlock Foreground="#FFDE4343" FontWeight="Bold" Margin="0,0,0,12" TextWrapping="Wrap">
                         <Run Text="*  -  " />
                         <Run Text="{lex:Loc ChangeOnNewDeviceConn}" />
                     </TextBlock>
 
-                    <GroupBox Header="JoyCon Global Options" Margin="0,8,0,0">
+                    <GroupBox Header="JoyCon Global Options" Style="{StaticResource OptionsCard}">
                         <StackPanel>
-                            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                            <StackPanel Orientation="Horizontal" Margin="{StaticResource rowMargin}">
                                 <TextBlock Text="*" Foreground="Red" Margin="0,0,8,0" VerticalAlignment="Center" />
                                 <Label Content="{lex:Loc ControllerRegOptWin.LinkMode}" ContentStringFormat="{}{0}:" />
                                 <ComboBox ItemsSource="{Binding Path=LinkModes}" DisplayMemberPath="DisplayName" SelectedValuePath="ChoiceValue" SelectedValue="{Binding ParentOptions.LinkedMode}" Margin="8,0,0,0" />
                             </StackPanel>
 
-                            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                            <StackPanel Orientation="Horizontal" Margin="{StaticResource rowMargin}">
                                 <TextBlock Text="*" Foreground="Red" Margin="0,0,8,0" VerticalAlignment="Center" />
                                 <Label Content="{lex:Loc ControllerRegOptWin.JoinedGyroProvider}" ContentStringFormat="{}{0}:" />
                                 <ComboBox ItemsSource="{Binding Path=JoinGyroOptions}" DisplayMemberPath="DisplayName" SelectedValuePath="ChoiceValue" SelectedValue="{Binding ParentOptions.JoinGyroProv}" Margin="8,0,0,0" />
@@ -112,12 +133,12 @@
                         </StackPanel>
                     </GroupBox>
 
-                    <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
-                        <TextBlock Text="*" Foreground="Red" Margin="0,0,8,0" VerticalAlignment="Center" />
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="*" Foreground="Red" Margin="0,0,8,8" />
                         <CheckBox Content="{lex:Loc ControllerRegOptWin.EnableHomeLED}" IsChecked="{Binding Options.EnableHomeLED, FallbackValue='False'}" />
                     </StackPanel>
                 </StackPanel>
             </TabItem>
         </TabControl>
-    </DockPanel>
+    </Grid>
 </Window>

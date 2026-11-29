@@ -792,7 +792,7 @@ La page de la version va s'ouvrir pour télécharger la nouvelle version.</value
     <value>Défaut suit le mode clair ou sombre choisi pour les applications dans les paramètres de Windows.</value>
   </data>
   <data name="CheckEveryTip" xml:space="preserve">
-    <value>Délai minimum entre deux vérifications automatiques. La vérification a lieu au démarrage de DS4Windows, seulement si ce délai s'est écoulé depuis la précédente. 0 désactive la vérification automatique.</value>
+    <value>Délai minimum entre deux vérifications automatiques. La vérification a lieu au démarrage de DS4Windows, seulement si ce délai s'est écoulé depuis la précédente.</value>
   </data>
   <data name="EnableOscServerTip" xml:space="preserve">
     <value>Permet à d'autres programmes de piloter les manettes en envoyant des messages OSC (/ds4windows/&lt;manette&gt;/…) sur ce port UDP.</value>
@@ -903,5 +903,11 @@ La page de la version va s'ouvrir pour télécharger la nouvelle version.</value
   </data>
   <data name="OpenDeviceManager" xml:space="preserve">
     <value>Ouvrir le Gestionnaire de périphériques</value>
+  </data>
+  <data name="CheckUpdateNowTip" xml:space="preserve">
+    <value>Recherche tout de suite une version plus récente de DS4Windows, même quand la vérification automatique est désactivée.</value>
+  </data>
+  <data name="ControllerRegOptWin.SupportedControllers" xml:space="preserve">
+    <value>Manettes prises en charge</value>
   </data>
 </root>

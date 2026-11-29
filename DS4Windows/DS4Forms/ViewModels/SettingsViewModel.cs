@@ -174,27 +174,54 @@ namespace DS4WinWPF.DS4Forms.ViewModels
         }
         public event EventHandler AppChoiceIndexChanged;
 
+        // CheckWhen holds the interval in hours. Turning the automatic check off
+        // stores it negated, so the interval comes back when it is turned on
+        // again (older versions only check when CheckWhen is above 0)
         public bool CheckForUpdates
         {
             get => DS4Windows.Global.CheckWhen > 0;
             set
             {
-                DS4Windows.Global.CheckWhen = value ? 24 : 0;
+                if (CheckForUpdates == value) return;
+
+                int hours = CheckIntervalHours;
+                if (hours == 0)
+                {
+                    hours = DS4Windows.BackingStore.DEFAULT_CHECK_WHEN;
+                }
+
+                DS4Windows.Global.CheckWhen = value ? hours : -hours;
                 CheckForNoUpdatesWhen();
             }
         }
         public event EventHandler CheckForUpdatesChanged;
 
+        private static int CheckIntervalHours => Math.Abs(DS4Windows.Global.CheckWhen);
+
+        // Keeps the on/off state while the interval changes. 0 (older settings
+        // with the check off) stays off
+        private static void SetCheckIntervalHours(int hours)
+        {
+            DS4Windows.Global.CheckWhen = DS4Windows.Global.CheckWhen > 0 ? hours : -hours;
+        }
+
         public int CheckEvery
         {
-            get => DS4Windows.Global.CheckWhen / HoursPerCheckUnit;
+            get => CheckIntervalHours / HoursPerCheckUnit;
             set
             {
-                int hours = value * HoursPerCheckUnit;
-                if (DS4Windows.Global.CheckWhen != hours)
+                // The check is turned off with the check box, not with 0
+                int shown = Math.Max(value, 1);
+                int hours = shown * HoursPerCheckUnit;
+                if (CheckIntervalHours != hours)
                 {
-                    DS4Windows.Global.CheckWhen = hours;
+                    SetCheckIntervalHours(hours);
                     CheckForNoUpdatesWhen();
+                }
+                else if (shown != value)
+                {
+                    // Nothing changed, but the box still shows the rejected value
+                    CheckEveryChanged?.Invoke(this, EventArgs.Empty);
                 }
             }
         }
@@ -219,7 +246,7 @@ namespace DS4WinWPF.DS4Forms.ViewModels
                 checkEveryUnitIdx = value;
                 if (shown > 0)
                 {
-                    DS4Windows.Global.CheckWhen = shown * HoursPerCheckUnit;
+                    SetCheckIntervalHours(shown * HoursPerCheckUnit);
                 }
 
                 CheckEveryChanged?.Invoke(this, EventArgs.Empty);
@@ -453,7 +480,7 @@ namespace DS4WinWPF.DS4Forms.ViewModels
             checkEveryUnitIdx = 1;
             IsProfileChangedCheckVisible = Global.Notifications == 2 ? Visibility.Visible : Visibility.Collapsed;
 
-            int checklapse = DS4Windows.Global.CheckWhen;
+            int checklapse = CheckIntervalHours;
             if (checklapse > 0 && checklapse % 24 != 0)
             {
                 checkEveryUnitIdx = 0;
@@ -690,7 +717,7 @@ namespace DS4WinWPF.DS4Forms.ViewModels
 
         private void CheckForNoUpdatesWhen()
         {
-            if (DS4Windows.Global.CheckWhen == 0)
+            if (CheckIntervalHours == 0)
             {
                 checkEveryUnitIdx = 1;
             }
