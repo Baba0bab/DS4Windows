@@ -4469,7 +4469,7 @@ namespace DS4Windows
                     sw.Write(testStr);
                 }
             }
-            catch (UnauthorizedAccessException)
+            catch (Exception saveEx) when (saveEx is UnauthorizedAccessException || saveEx is IOException)
             {
                 AppLogger.LogToGui("Unauthorized Access - Save failed to path: " + path, false);
                 saved = false;
@@ -5382,12 +5382,19 @@ namespace DS4Windows
                 }
                 catch (InvalidOperationException e)
                 {
-                    AppLogger.LogToGui($"Failed to load {profilepath}. {e.InnerException.Message}", false);
+                    AppLogger.LogToGui($"Failed to load {profilepath}. {e.InnerException?.Message ?? e.Message}", false);
                     loaded = false;
                 }
                 catch (XmlException e)
                 {
-                    AppLogger.LogToGui($"Failed to load {profilepath}. Invalid XML. {e.InnerException.Message}", false);
+                    AppLogger.LogToGui($"Failed to load {profilepath}. Invalid XML. {e.InnerException?.Message ?? e.Message}", false);
+                    loaded = false;
+                }
+                catch (Exception e)
+                {
+                    // MapTo parses values by hand (macro keys for example).
+                    // A bad value must not take the whole app down
+                    AppLogger.LogToGui($"Failed to load {profilepath}. {e.Message}", false);
                     loaded = false;
                 }
 
@@ -8334,7 +8341,7 @@ namespace DS4Windows
                     sw.Write(testStr);
                 }
             }
-            catch (UnauthorizedAccessException)
+            catch (Exception saveEx) when (saveEx is UnauthorizedAccessException || saveEx is IOException)
             {
                 AppLogger.LogToGui("Unauthorized Access - Save failed to path: " + m_Profile, false);
                 saved = false;
@@ -8495,7 +8502,7 @@ namespace DS4Windows
             {
                 m_Xdoc.Save(m_Profile);
             }
-            catch (UnauthorizedAccessException) { Saved = false; }
+            catch (Exception saveEx) when (saveEx is UnauthorizedAccessException || saveEx is IOException) { Saved = false; }
 
             bool adminNeeded = Global.AdminNeeded();
             if (Saved &&
@@ -8659,7 +8666,7 @@ namespace DS4Windows
                     sw.Write(testStr);
                 }
             }
-            catch (UnauthorizedAccessException)
+            catch (Exception saveEx) when (saveEx is UnauthorizedAccessException || saveEx is IOException)
             {
                 saved = false;
             }
@@ -9015,7 +9022,7 @@ namespace DS4Windows
                     sw.Write(testStr);
                 }
             }
-            catch (UnauthorizedAccessException)
+            catch (Exception saveEx) when (saveEx is UnauthorizedAccessException || saveEx is IOException)
             {
                 AppLogger.LogToGui("Unauthorized Access - Save failed to path: " + m_linkedProfiles, false);
                 saved = false;
@@ -9151,7 +9158,7 @@ namespace DS4Windows
                         sw.Write(testStr);
                     }
                 }
-                catch (UnauthorizedAccessException)
+                catch (Exception saveEx) when (saveEx is UnauthorizedAccessException || saveEx is IOException)
                 {
                     AppLogger.LogToGui("Unauthorized Access - Save failed to path: " + m_linkedProfiles, false);
                     saved = false;
@@ -9225,7 +9232,7 @@ namespace DS4Windows
             configXdoc.AppendChild(Node);
 
             try { configXdoc.Save(m_controllerConfigs); }
-            catch (UnauthorizedAccessException) { AppLogger.LogToGui("Unauthorized Access - Save failed to path: " + m_controllerConfigs, false); saved = false; }
+            catch (Exception saveEx) when (saveEx is UnauthorizedAccessException || saveEx is IOException) { AppLogger.LogToGui("Unauthorized Access - Save failed to path: " + m_controllerConfigs, false); saved = false; }
 
             return saved;
         }
@@ -9336,7 +9343,7 @@ namespace DS4Windows
                 // Save XML to file
                 xmlDoc.Save(m_controllerConfigs);
             }
-            catch (UnauthorizedAccessException)
+            catch (Exception saveEx) when (saveEx is UnauthorizedAccessException || saveEx is IOException)
             {
                 AppLogger.LogToGui("Unauthorized Access - Save failed to path: " + m_controllerConfigs, false);
                 saved = false;

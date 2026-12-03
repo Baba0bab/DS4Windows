@@ -43,17 +43,32 @@ namespace DS4WinWPF
         public event EventHandler ProfileSaved;
         public event EventHandler ProfileDeleted;
 
-        public void DeleteFile()
+        /// <summary>
+        /// Delete the profile file. Returns false when the file exists but
+        /// could not be deleted (locked or access denied)
+        /// </summary>
+        public bool DeleteFile()
         {
             if (!string.IsNullOrWhiteSpace(name))
             {
                 string filepath = DS4Windows.Global.appdatapath + @"\Profiles\" + name + ".xml";
                 if (File.Exists(filepath))
                 {
-                    File.Delete(filepath);
+                    try
+                    {
+                        File.Delete(filepath);
+                    }
+                    catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+                    {
+                        DS4Windows.AppLogger.LogToGui($"Could not delete profile {name}: {e.Message}", true);
+                        return false;
+                    }
+
                     ProfileDeleted?.Invoke(this, EventArgs.Empty);
                 }
             }
+
+            return true;
         }
 
         public void SaveProfile(int deviceNum)
@@ -80,7 +95,16 @@ namespace DS4WinWPF
 
             if (File.Exists(oldFilePath) && !File.Exists(newFilePath))
             {
-                File.Move(oldFilePath, newFilePath);
+                try
+                {
+                    File.Move(oldFilePath, newFilePath);
+                }
+                catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+                {
+                    DS4Windows.AppLogger.LogToGui($"Could not rename profile {name}: {e.Message}", true);
+                    return;
+                }
+
                 // Send NameChanged event so controls get updated with new name
                 Name = newProfileName;
             }

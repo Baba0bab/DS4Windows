@@ -131,57 +131,67 @@ namespace DS4WinWPF.DS4Forms.ViewModels
 
         public async void AddProgramsFromStartMenu()
         {
-            AutoProfileSystemChange?.Invoke(this, false);
-            await Task.Run(() =>
+            await RunProgramScan(() =>
             {
                 AddFromStartMenu(Environment.GetFolderPath(Environment.SpecialFolder.StartMenu) + "\\Programs");
             });
-
-            SearchFinished?.Invoke(this, EventArgs.Empty);
-            AutoProfileSystemChange?.Invoke(this, true);
         }
 
         public async void AddProgramsFromSteam(string location)
         {
-            AutoProfileSystemChange?.Invoke(this, false);
-            await Task.Run(() =>
+            await RunProgramScan(() =>
             {
                 AddAppsFromLocation(location);
             });
-
-            SearchFinished?.Invoke(this, EventArgs.Empty);
-            AutoProfileSystemChange?.Invoke(this, true);
         }
 
         public async void AddProgramsFromDir(string location)
         {
-            AutoProfileSystemChange?.Invoke(this, false);
-            await Task.Run(() =>
+            await RunProgramScan(() =>
             {
                 AddAppsFromLocation(location);
             });
-
-            SearchFinished?.Invoke(this, EventArgs.Empty);
-            AutoProfileSystemChange?.Invoke(this, true);
         }
 
         public async void AddProgramExeLocation(string location)
         {
-            AutoProfileSystemChange?.Invoke(this, false);
-            await Task.Run(() =>
+            await RunProgramScan(() =>
             {
                 AddAppExeLocation(location);
             });
+        }
+
+        private async Task RunProgramScan(Action scan)
+        {
+            AutoProfileSystemChange?.Invoke(this, false);
+            try
+            {
+                await Task.Run(scan);
+            }
+            catch (Exception e)
+            {
+                // These run from async void methods: an exception here
+                // would crash the app on the UI thread
+                AppLogger.LogToGui($"Could not add programs: {e.Message}", true);
+            }
 
             SearchFinished?.Invoke(this, EventArgs.Empty);
             AutoProfileSystemChange?.Invoke(this, true);
         }
 
+        // Skip folders the user cannot read (WindowsApps in Program Files
+        // for example) instead of aborting the whole scan
+        private static readonly EnumerationOptions recursiveScanOptions = new EnumerationOptions()
+        {
+            RecurseSubdirectories = true,
+            IgnoreInaccessible = true,
+        };
+
         private void AddFromStartMenu(string path)
         {
             List<string> lnkpaths = new List<string>();
-            lnkpaths.AddRange(Directory.GetFiles(path, "*.lnk", SearchOption.AllDirectories));
-            lnkpaths.AddRange(Directory.GetFiles(Environment.GetFolderPath(Environment.SpecialFolder.CommonStartMenu) + "\\Programs", "*.lnk", SearchOption.AllDirectories));
+            lnkpaths.AddRange(Directory.GetFiles(path, "*.lnk", recursiveScanOptions));
+            lnkpaths.AddRange(Directory.GetFiles(Environment.GetFolderPath(Environment.SpecialFolder.CommonStartMenu) + "\\Programs", "*.lnk", recursiveScanOptions));
             List<string> exepaths = new List<string>();
             foreach(string link in lnkpaths)
             {
@@ -195,7 +205,7 @@ namespace DS4WinWPF.DS4Forms.ViewModels
         private void AddAppsFromLocation(string path)
         {
             List<string> exepaths = new List<string>();
-            exepaths.AddRange(Directory.GetFiles(path, "*.exe", SearchOption.AllDirectories));
+            exepaths.AddRange(Directory.GetFiles(path, "*.exe", recursiveScanOptions));
             ScanApps(exepaths);
         }
 
@@ -644,11 +654,22 @@ namespace DS4WinWPF.DS4Forms.ViewModels
 
             if (File.Exists(path))
             {
-                using (Icon ico = Icon.ExtractAssociatedIcon(path))
+                // A missing icon only leaves the entry without one
+                try
                 {
-                    exeicon = Imaging.CreateBitmapSourceFromHIcon(ico.Handle, Int32Rect.Empty,
-                        BitmapSizeOptions.FromEmptyOptions());
-                    exeicon.Freeze();
+                    using (Icon ico = Icon.ExtractAssociatedIcon(path))
+                    {
+                        if (ico != null)
+                        {
+                            exeicon = Imaging.CreateBitmapSourceFromHIcon(ico.Handle, Int32Rect.Empty,
+                                BitmapSizeOptions.FromEmptyOptions());
+                            exeicon.Freeze();
+                        }
+                    }
+                }
+                catch (Exception e) when (e is ArgumentException || e is IOException ||
+                    e is UnauthorizedAccessException || e is COMException)
+                {
                 }
             }
 

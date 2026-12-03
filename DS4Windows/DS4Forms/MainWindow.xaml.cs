@@ -284,8 +284,9 @@ namespace DS4WinWPF.DS4Forms
             ControllerHolder item, string profile)
         {
             int idx = item.Index;
-            CompositeDeviceModel devitem = conLvViewModel.ControllerDict[idx];
-            if (devitem != null)
+            // The controller can be removed while the tray menu is open
+            if (conLvViewModel.ControllerDict.TryGetValue(idx, out CompositeDeviceModel devitem) &&
+                devitem != null)
             {
                 devitem.ChangeSelectedProfile(profile);
             }
@@ -803,7 +804,16 @@ Suspend support not enabled.", true);
 
             // Log exceptions that might occur
             Util.LogAssistBackgroundTask(serviceTask);
-            await serviceTask;
+            try
+            {
+                await serviceTask;
+            }
+            catch (Exception)
+            {
+                // Already logged above. Rethrowing in this async void
+                // method would crash the app on the UI thread
+                StartStopBtn.IsEnabled = true;
+            }
         }
 
         private void LogListView_MouseDoubleClick(object sender, MouseButtonEventArgs e)
@@ -896,9 +906,9 @@ Suspend support not enabled.", true);
         {
             TextBlock statusBk = sender as TextBlock;
             int idx = Convert.ToInt32(statusBk.Tag);
-            if (idx >= 0)
+            if (idx >= 0 &&
+                conLvViewModel.ControllerDict.TryGetValue(idx, out CompositeDeviceModel item))
             {
-                CompositeDeviceModel item = conLvViewModel.ControllerDict[idx];
                 item.RequestUpdatedTooltipID();
             }
         }
@@ -938,7 +948,9 @@ Suspend support not enabled.", true);
         {
             Button button = sender as Button;
             int idx = Convert.ToInt32(button.Tag);
-            CompositeDeviceModel item = conLvViewModel.ControllerDict[idx];
+            if (!conLvViewModel.ControllerDict.TryGetValue(idx, out CompositeDeviceModel item))
+                return;
+
             //(button.ContextMenu.Items[0] as MenuItem).IsChecked = conLvViewModel.ControllerCol[idx].UseCustomColor;
             //(button.ContextMenu.Items[1] as MenuItem).IsChecked = !conLvViewModel.ControllerCol[idx].UseCustomColor;
             button.ContextMenu = item.LightContext;
@@ -1376,7 +1388,14 @@ Suspend support not enabled.", true);
 
             // Log exceptions that might occur
             Util.LogAssistBackgroundTask(serviceTask);
-            await serviceTask;
+            try
+            {
+                await serviceTask;
+            }
+            catch (Exception)
+            {
+                // Already logged above
+            }
 
             hideDS4ContCk.IsEnabled = true;
             StartStopBtn.IsEnabled = true;
@@ -1447,11 +1466,21 @@ Suspend support not enabled.", true);
         private async void DriverSetupBtn_Click(object sender, RoutedEventArgs e)
         {
             StartStopBtn.IsEnabled = false;
-            await Task.Run(() =>
+            Task stopTask = Task.Run(() =>
             {
                 if (App.rootHub.running)
                     App.rootHub.Stop();
             });
+
+            Util.LogAssistBackgroundTask(stopTask);
+            try
+            {
+                await stopTask;
+            }
+            catch (Exception)
+            {
+                // Already logged above
+            }
 
             StartStopBtn.IsEnabled = true;
             ProcessStartInfo startInfo = new ProcessStartInfo();
@@ -1540,8 +1569,23 @@ Suspend support not enabled.", true);
                 {
                     string profilename = System.IO.Path.GetFileName(files[i]);
                     string basename = System.IO.Path.GetFileNameWithoutExtension(files[i]);
-                    File.Copy(dialog.FileNames[i], Global.appdatapath + "\\Profiles\\" + profilename, true);
-                    profileListHolder.AddProfileSort(basename);
+                    string destPath = Path.Combine(Global.appdatapath, "Profiles", profilename);
+                    try
+                    {
+                        // The dialog opens in the Profiles folder. Copying a file
+                        // onto itself throws, and there is nothing to import
+                        if (!string.Equals(Path.GetFullPath(files[i]), Path.GetFullPath(destPath),
+                            StringComparison.OrdinalIgnoreCase))
+                        {
+                            File.Copy(files[i], destPath, true);
+                        }
+
+                        profileListHolder.AddProfileSort(basename);
+                    }
+                    catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+                    {
+                        MessageBox.Show(ex.Message, "DS4Windows", MessageBoxButton.OK, MessageBoxImage.Error);
+                    }
                 }
             }
         }
@@ -1555,16 +1599,21 @@ Suspend support not enabled.", true);
                 dialog.DefaultExt = ".xml";
                 dialog.Filter = "DS4Windows Profile (*.xml)|*.xml";
                 dialog.Title = "Select Profile to Export File";
-                Stream stream;
                 int idx = profilesListBox.SelectedIndex;
-                Stream profile = new StreamReader(Global.appdatapath + "\\Profiles\\" + profileListHolder.ProfileListCol[idx].Name + ".xml").BaseStream;
+                string profilePath = Global.appdatapath + "\\Profiles\\" + profileListHolder.ProfileListCol[idx].Name + ".xml";
                 if (dialog.ShowDialog() == true)
                 {
-                    if ((stream = dialog.OpenFile()) != null)
+                    // Open the profile only after the dialog. Opening it before
+                    // left the file locked when the dialog was cancelled
+                    try
                     {
+                        using Stream profile = File.OpenRead(profilePath);
+                        using Stream stream = dialog.OpenFile();
                         profile.CopyTo(stream);
-                        profile.Close();
-                        stream.Close();
+                    }
+                    catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+                    {
+                        MessageBox.Show(ex.Message, "DS4Windows", MessageBoxButton.OK, MessageBoxImage.Error);
                     }
                 }
             }
@@ -1608,8 +1657,9 @@ Suspend support not enabled.", true);
                     Properties.Resources.DeleteProfile,
                     MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
                 {
-                    entity.DeleteFile();
-                    profileListHolder.ProfileListCol.RemoveAt(idx);
+                    // Keep the entry when the file is locked and still on disk
+                    if (entity.DeleteFile())
+                        profileListHolder.ProfileListCol.RemoveAt(idx);
                 }
             }
         }

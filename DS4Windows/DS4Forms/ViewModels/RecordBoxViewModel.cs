@@ -481,11 +481,11 @@ namespace DS4WinWPF.DS4Forms.ViewModels
         {
             get
             {
+                // Value is 1000000 + heavy * 1000 + light. Reading digits from
+                // the string gave wrong values (or threw) when heavy < 100
                 int result = step.Value;
                 result -= 1000000;
-                string temp = result.ToString();
-                result = int.Parse(temp.Substring(0, 3));
-                return result;
+                return result / 1000;
             }
             set
             {
@@ -504,9 +504,7 @@ namespace DS4WinWPF.DS4Forms.ViewModels
             {
                 int result = step.Value;
                 result -= 1000000;
-                string temp = result.ToString();
-                result = int.Parse(temp.Substring(3, 3));
-                return result;
+                return result % 1000;
             }
             set
             {

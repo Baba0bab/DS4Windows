@@ -100,7 +100,7 @@ namespace DS4WinWPF.DS4Control
                     sw.Write(testStr);
                 }
             }
-            catch (UnauthorizedAccessException)
+            catch (Exception saveEx) when (saveEx is UnauthorizedAccessException || saveEx is IOException)
             {
                 result = false;
             }

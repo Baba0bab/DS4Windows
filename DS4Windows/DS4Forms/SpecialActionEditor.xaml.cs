@@ -266,9 +266,11 @@ namespace DS4WinWPF.DS4Forms
                 MessageBox.Show(Properties.Resources.ActionExists);
             }
 
-            UnregisterDataContext();
             if (valid)
             {
+                // Only once the action is saved. Unbinding on invalid input
+                // left the editor without bindings, so it could not be fixed and saved
+                UnregisterDataContext();
                 bool editMode = specialActVM.EditMode;
                 if (editMode && specialActVM.SavedAction.name != specialActVM.ActionName)
                 {

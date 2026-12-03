@@ -53,11 +53,24 @@ namespace DS4WinWPF.DS4Forms
         private void SaveBtn_Click(object sender, RoutedEventArgs e)
         {
             string profile = profileTxt.Text;
+            string newPath = DS4Windows.Global.appdatapath + "\\Profiles\\" + profile + ".xml";
+            // An existing name (the source profile included) is refused.
+            // Copying a file onto itself throws, and another profile would be overwritten
             if (!string.IsNullOrWhiteSpace(profile) &&
-                profile.IndexOfAny(System.IO.Path.GetInvalidFileNameChars()) == -1)
+                profile.IndexOfAny(System.IO.Path.GetInvalidFileNameChars()) == -1 &&
+                !System.IO.File.Exists(newPath))
             {
-                System.IO.File.Copy(DS4Windows.Global.appdatapath + "\\Profiles\\" + oldfilename + ".xml",
-                DS4Windows.Global.appdatapath + "\\Profiles\\" + profile + ".xml", true);
+                try
+                {
+                    System.IO.File.Copy(DS4Windows.Global.appdatapath + "\\Profiles\\" + oldfilename + ".xml",
+                        newPath, false);
+                }
+                catch (Exception ex) when (ex is System.IO.IOException || ex is UnauthorizedAccessException)
+                {
+                    MessageBox.Show(ex.Message, "DS4Windows", MessageBoxButton.OK, MessageBoxImage.Error);
+                    return;
+                }
+
                 Save?.Invoke(this, profile);
             }
             else

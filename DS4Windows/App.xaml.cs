@@ -412,8 +412,10 @@ namespace DS4WinWPF
             }
             else if (parser.DeviceHelper)
             {
-                DS4Windows.ElevatedDeviceHelper.RunHelper(parser.DeviceHelperPipe);
+                // Set before RunHelper. The helper blocks on its pipe and
+                // a session end can be dispatched during that wait
                 runShutdown = false;
+                DS4Windows.ElevatedDeviceHelper.RunHelper(parser.DeviceHelperPipe);
                 exitApp = true;
                 Current.Shutdown();
             }
@@ -773,16 +775,20 @@ namespace DS4WinWPF
         {
             if (runShutdown)
             {
-                Logger logger = logHolder.Logger;
-                logger.Info("Request App Shutdown");
+                // logHolder is null when startup stopped early
+                logHolder?.Logger.Info("Request App Shutdown");
                 CleanShutdown();
             }
         }
 
         private void Application_SessionEnding(object sender, SessionEndingCancelEventArgs e)
         {
-            Logger logger = logHolder.Logger;
-            logger.Info("User Session Ending");
+            // Helper and command instances never create the logger.
+            // Windows can end the session while they are still running
+            if (!runShutdown)
+                return;
+
+            logHolder?.Logger.Info("User Session Ending");
             CleanShutdown();
         }
 

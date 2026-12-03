@@ -43,7 +43,11 @@ namespace DS4WinWPF
         public void Refresh()
         {
             profileListCol.Clear();
-            string[] profiles = Directory.GetFiles(DS4Windows.Global.appdatapath + @"\Profiles\");
+            string profilesDir = DS4Windows.Global.appdatapath + @"\Profiles\";
+            if (!Directory.Exists(profilesDir))
+                return;
+
+            string[] profiles = Directory.GetFiles(profilesDir);
             foreach (string s in profiles)
             {
                 if (s.EndsWith(".xml"))
@@ -60,6 +64,14 @@ namespace DS4WinWPF
 
         public void AddProfileSort(string profilename)
         {
+            // Overwriting an existing profile file must not add a second entry.
+            // Lookups by name use SingleOrDefault and throw on duplicates
+            if (profileListCol.Any(x => string.Equals(x.Name, profilename,
+                StringComparison.OrdinalIgnoreCase)))
+            {
+                return;
+            }
+
             int idx = 0;
             bool inserted = false;
             foreach (ProfileEntity entry in profileListCol)

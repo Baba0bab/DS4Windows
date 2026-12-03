@@ -101,6 +101,9 @@ namespace DS4WinWPF.DS4Forms.ViewModels.SpecialActions
 
             if (profileIndex == 0)
             {
+                // SaveAction stores nothing without a profile. The editor
+                // then looked up a missing action and crashed
+                valid = false;
                 profileIndexErrors.Add("No profile given");
                 errors["ProfileIndex"] = profileIndexErrors;
                 RaiseErrorsChanged("ProfileIndex");

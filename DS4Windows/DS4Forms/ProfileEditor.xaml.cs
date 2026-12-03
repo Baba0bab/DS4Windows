@@ -1083,8 +1083,19 @@ namespace DS4WinWPF.DS4Forms
             }
 
             string temp = profileNameTxt.Text;
-            if (!string.IsNullOrWhiteSpace(temp) &&
-                temp.IndexOfAny(System.IO.Path.GetInvalidFileNameChars()) == -1)
+            bool validName = !string.IsNullOrWhiteSpace(temp) &&
+                temp.IndexOfAny(System.IO.Path.GetInvalidFileNameChars()) == -1;
+
+            // Renaming onto another existing profile would overwrite it and
+            // leave two list entries with the same name
+            if (validName && currentProfile != null &&
+                !string.Equals(temp, currentProfile.Name, StringComparison.OrdinalIgnoreCase) &&
+                File.Exists(System.IO.Path.Combine(Global.appdatapath, "Profiles", $"{temp}.xml")))
+            {
+                validName = false;
+            }
+
+            if (validName)
             {
                 SetLateProperties(false);
                 DS4Windows.Global.ProfilePath[deviceNum] =
@@ -1496,6 +1507,14 @@ namespace DS4WinWPF.DS4Forms
             actEditor.Saved += (sender2, actionName) =>
             {
                 SpecialAction action = Global.GetAction(actionName);
+                if (action == null)
+                {
+                    // Nothing was saved under that name
+                    specialActionDockPanel.Children.Remove(actEditor);
+                    baseSpeActPanel.Visibility = Visibility.Visible;
+                    return;
+                }
+
                 SpecialActionItem newitem = specialActionsVM.CreateActionItem(action);
                 newitem.Active = true;
                 int lastIdx = specialActionsVM.ActionCol.Count;
@@ -1531,6 +1550,14 @@ namespace DS4WinWPF.DS4Forms
                 actEditor.Saved += (sender2, actionName) =>
                 {
                     DS4Windows.SpecialAction action = DS4Windows.Global.GetAction(actionName);
+                    if (action == null)
+                    {
+                        // Nothing was saved under that name
+                        specialActionDockPanel.Children.Remove(actEditor);
+                        baseSpeActPanel.Visibility = Visibility.Visible;
+                        return;
+                    }
+
                     SpecialActionItem newitem = specialActionsVM.CreateActionItem(action);
                     newitem.Active = item.Active;
                     newitem.Index = currentIndex;
@@ -1600,48 +1627,11 @@ namespace DS4WinWPF.DS4Forms
 
             if (activeWin && profileSettingsVM.UseControllerReadout)
             {
-                int index = -1;
-                switch(Program.rootHub.GetActiveInputControl(tempDeviceNum))
-                {
-                    case DS4Controls.None: break;
-                    case DS4Controls.Cross: index = 0; break;
-                    case DS4Controls.Circle: index = 1; break;
-                    case DS4Controls.Square: index = 2; break;
-                    case DS4Controls.Triangle: index = 3; break;
-                    case DS4Controls.Options: index = 4; break;
-                    case DS4Controls.Share: index = 5; break;
-                    case DS4Controls.DpadUp: index = 6; break;
-                    case DS4Controls.DpadDown: index = 7; break;
-                    case DS4Controls.DpadLeft: index = 8; break;
-                    case DS4Controls.DpadRight: index = 9; break;
-                    case DS4Controls.PS: index = 10; break;
-                    case DS4Controls.Mute: index = 11; break;
-                    case DS4Controls.L1: index = 12; break;
-                    case DS4Controls.R1: index = 13; break;
-                    case DS4Controls.L2: index = 14; break;
-                    case DS4Controls.R2: index = 15; break;
-                    case DS4Controls.L3: index = 16; break;
-                    case DS4Controls.R3: index = 17; break;
-                    case DS4Controls.TouchLeft: index = 18; break;
-                    case DS4Controls.TouchRight: index = 19; break;
-                    case DS4Controls.TouchMulti: index = 20; break;
-                    case DS4Controls.TouchUpper: index = 21; break;
-                    case DS4Controls.LYNeg: index = 22; break;
-                    case DS4Controls.LYPos: index = 23; break;
-                    case DS4Controls.LXNeg: index = 24; break;
-                    case DS4Controls.LXPos: index = 25; break;
-                    case DS4Controls.RYNeg: index = 26; break;
-                    case DS4Controls.RYPos: index = 27; break;
-                    case DS4Controls.RXNeg: index = 28; break;
-                    case DS4Controls.RXPos: index = 29; break;
-                    case DS4Controls.FnL: index = 30; break;
-                    case DS4Controls.FnR: index = 31; break;
-                    case DS4Controls.BLP: index = 32; break;
-                    case DS4Controls.BRP: index = 33; break;
-                    default: break;
-                }
-
-                if (index >= 0)
+                // Look the row up in the mapping list. Hardcoded indexes
+                // predated Capture, Side L and Side R and opened the wrong control
+                DS4Controls activeControl = Program.rootHub.GetActiveInputControl(tempDeviceNum);
+                if (activeControl != DS4Controls.None &&
+                    mappingListVM.ControlIndexMap.TryGetValue(activeControl, out int index))
                 {
                     Dispatcher.BeginInvoke((Action)(() =>
                     {
@@ -1745,6 +1735,18 @@ namespace DS4WinWPF.DS4Forms
         private void ConBtn_MouseRightButtonUp(object sender, MouseButtonEventArgs e)
         {
             Button btn = sender as Button;
+            // Same as left click: without a hover first (touch, pen) nothing
+            // is selected yet, so use the button that was clicked
+            if (btn != null && hoverIndexes.TryGetValue(btn, out int index))
+            {
+                mappingListVM.SelectedIndex = index;
+            }
+
+            if (mappingListVM.SelectedIndex < 0)
+            {
+                return;
+            }
+
             MappedControl mpControl = mappingListVM.Mappings[mappingListVM.SelectedIndex];
             profileSettingsVM.PresetMenuUtil.SetHighlightControl(mpControl.Control);
             ContextMenu cm = conCanvas.FindResource("presetMenu") as ContextMenu;
@@ -1822,6 +1824,10 @@ namespace DS4WinWPF.DS4Forms
             if (deviceNum < ControlService.CURRENT_DS4_CONTROLLER_LIMIT)
             {
                 DS4Device d = App.rootHub.DS4Controllers[deviceNum];
+                // No controller connected in this slot
+                if (d == null)
+                    return;
+
                 d.SixAxis.ResetContinuousCalibration();
                 if (d.JointDeviceSlotNumber != DS4Device.DEFAULT_JOINT_SLOT_NUMBER)
                 {
@@ -1926,11 +1932,16 @@ namespace DS4WinWPF.DS4Forms
             dialog.Filter = "DS4Windows Special Actions (*.xml)|*.xml";
             if (dialog.ShowDialog() == DialogResult.OK)
             {
-                var profileStream = new StreamReader(@$"{Global.appdatapath}\Actions.xml").BaseStream;
-                var dialogStream = dialog.OpenFile();
-                profileStream.CopyTo(dialogStream);
-                profileStream.Close();
-                dialogStream.Close();
+                try
+                {
+                    using Stream profileStream = File.OpenRead(@$"{Global.appdatapath}\Actions.xml");
+                    using Stream dialogStream = dialog.OpenFile();
+                    profileStream.CopyTo(dialogStream);
+                }
+                catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+                {
+                    MessageBox.Show(ex.Message, "DS4Windows", MessageBoxButton.OK, MessageBoxImage.Error);
+                }
             }
         }
     }
