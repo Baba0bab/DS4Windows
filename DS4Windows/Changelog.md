@@ -1,3 +1,29 @@
+## Version 4.2.2
+
+**Profiles**
+* Duplicating a profile under its own name or under the name of another profile no longer crashes or overwrites that profile: the name is refused
+* Importing a profile picked in the Profiles folder no longer crashes
+* Cancelling a profile export no longer leaves the profile file locked, which made a later delete or rename crash
+* A profile can no longer appear twice in the list (after an import, a duplicate, or a rename in the profile editor onto an existing profile, which also overwrote it). This made DS4Windows crash later, for example when choosing a profile for a controller
+* Deleting or renaming a profile file used by another program no longer crashes: the error is written to the log
+
+**Profile editor**
+* Saving a "Load Profile" special action without choosing a profile no longer crashes, and the special action editor can still be saved after invalid input
+* Right-clicking a button of the controller picture without hovering it first (touch, pen) no longer crashes
+* Gyro calibration no longer crashes when no controller is connected
+* Controller readout opens the right binding again for the touchpad and the sticks
+* Exporting special actions no longer crashes when Actions.xml is missing or locked
+* The rumble values of a macro step are shown correctly when the heavy rumble is below 100
+
+**Auto Profiles**
+* Adding programs from a folder such as Program Files or Steam no longer crashes on subfolders that cannot be read: they are skipped
+
+**Stability**
+* DS4Windows no longer crashes when Windows shuts down or the session ends while its elevated helper is running
+* A profile with an invalid value no longer crashes DS4Windows when it is loaded: it is reported in the log
+* Saving profiles or settings while another program holds the file (antivirus, cloud sync) no longer crashes DS4Windows: the error is written to the log
+* An error while starting or stopping the service no longer crashes DS4Windows, and changing a profile from the tray menu while a controller disconnects no longer crashes either
+
 ## Version 4.2.1
 
 **Updates**
