@@ -1,5 +1,13 @@
 ## Bundle Translations
 
+> [!NOTE]
+> Historical page, kept for reference. It describes how the upstream project moved the
+> translation assemblies to a `Lang` folder (the Post-Build step it mentions is no longer in the
+> project file; `utils/post-build.py` did the same job in the upstream release workflow).
+> Releases of this fork are built with `installer\build.ps1`, which keeps the standard .NET
+> layout: one folder per culture (`fr`, `de`…) next to `DS4Windows.exe`. To add or fix a
+> translation, see [CONTRIBUTING.md](../../CONTRIBUTING.md#translations).
+
 ### Edit Project File Post-Build
 
 Open the DS4WindowsWPF.csproj file. Navigate to the Post-Build section.

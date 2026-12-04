@@ -1,0 +1,54 @@
+name: Controller support request
+description: Ask for a controller that DS4Windows does not recognize yet.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        First check the [supported controllers](https://github.com/Baba0bab/DS4Windows/blob/master/docs/supported-controllers.md).
+        Support can only be added for controllers that speak the DualShock 4, DualSense, DualShock 3 or Switch protocols.
+
+  - type: input
+    id: model
+    attributes:
+      label: Brand and model
+      placeholder: "Brand and exact model name, as printed on the box"
+    validations:
+      required: true
+
+  - type: input
+    id: ids
+    attributes:
+      label: Hardware IDs (VID and PID)
+      description: In Device Manager, open the controller's properties, Details tab, Hardware Ids. Give one line per connection method if they differ.
+      placeholder: "HID\\VID_1234&PID_ABCD"
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: connection
+    attributes:
+      label: Connection methods
+      options:
+        - label: USB cable
+        - label: Bluetooth
+        - label: Wireless dongle
+
+  - type: checkboxes
+    id: hardware
+    attributes:
+      label: Hardware features
+      options:
+        - label: Touchpad
+        - label: Gyro / motion sensor
+        - label: Lightbar or RGB LEDs
+        - label: Rumble
+        - label: Battery
+
+  - type: textarea
+    id: behavior
+    attributes:
+      label: What happens today?
+      description: Is it detected at all? Do some buttons work? Attach `ds4windows_log.txt` if it is detected.
+    validations:
+      required: true

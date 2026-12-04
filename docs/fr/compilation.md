@@ -1,7 +1,10 @@
 # Compiler, installer et maintenir ma version de DS4Windows
 
 Ce dépôt est mon fork de [schmaldeo/DS4Windows](https://github.com/schmaldeo/DS4Windows)
-(ma version : 4.0.0, basée sur la 3.9.9, la dernière de schmaldeo, qui a arrêté le projet en mars 2026).
+(versions 4.x, basées sur la 3.9.9, la dernière de schmaldeo, qui a arrêté le projet en mars 2026).
+
+> Ce guide est ma version de travail, en français. La documentation publique, en anglais, est
+> dans [`docs/`](../README.md) : [compilation](../building.md) et [publication d'une version](../releasing.md).
 
 Toutes les commandes se lancent depuis la racine du dépôt : `C:\serveurs\DS4Windows`.
 
@@ -199,7 +202,7 @@ C'est ce que l'appli consulte pour proposer une mise à jour : le **tag** donne 
 1. Mettre le numéro dans `DS4Windows\DS4WinWPF.csproj` (`<Version>`, `<AssemblyVersion>`,
    `<FileVersion>`) et ajouter la section correspondante en haut de `DS4Windows\Changelog.md`.
 2. Committer et pousser (`git push origin master`).
-3. Construire : `powershell -ExecutionPolicy Bypass -File installeruild.ps1`
+3. Construire : `powershell -ExecutionPolicy Bypass -File installer\build.ps1`
 4. Créer la release avec ses fichiers (le tag est créé sur `master`) :
    ```bash
    gh release create v4.2.2 --repo Baba0bab/DS4Windows --title "DS4Windows 4.2.2" --notes-file notes.md installer/Output/DS4Windows_4.2.2_x64_Setup.exe installer/Output/DS4Windows_4.2.2_x64.zip installer/Output/SHA256SUMS.txt

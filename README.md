@@ -1,64 +1,174 @@
-# DS4Windows (Baba0bab fork)
+# DS4Windows
 
-This is a maintained continuation of [schmaldeo/DS4Windows](https://github.com/schmaldeo/DS4Windows),
-which was discontinued after version 3.9.9 (see the original repository for the author's note).
-Version 4.0.0 moves the app to .NET 10, modernizes the interface and fixes many stability issues
-in controller connection and detection. See the [changelog](DS4Windows/Changelog.md) for details.
+[![Latest release](https://img.shields.io/github/v/release/Baba0bab/DS4Windows?label=release)](https://github.com/Baba0bab/DS4Windows/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/Baba0bab/DS4Windows/total)](https://github.com/Baba0bab/DS4Windows/releases)
+[![License: GPL v3](https://img.shields.io/badge/license-GPLv3-blue)](LICENSE.txt)
+![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011%20x64-0078D6)
+![.NET 10](https://img.shields.io/badge/.NET-10-512BD4)
 
-The app checks this repository for new versions and offers to open the release page when one is available.
+Use your PlayStation, Switch and compatible controllers on Windows. DS4Windows reads the
+controller and creates a virtual **Xbox 360** or **DualShock 4** controller, so games that
+only understand Xbox controllers work out of the box, with remapping, profiles, gyro,
+touchpad, lightbar and rumble support.
 
-## DS4Windows
+This repository is a **maintained continuation** of
+[schmaldeo/DS4Windows](https://github.com/schmaldeo/DS4Windows), which stopped at version
+3.9.9. Starting with 4.0.0 it runs on .NET 10, has a modernized interface, installs and
+updates itself through a real setup program, and fixes many controller connection and
+detection problems. See [What's different in this fork](#whats-different-in-this-fork).
 
-Like those other DS4 tools, but sexier.
+## Contents
 
-DS4Windows is an extract anywhere program that allows you to get the best
-DualShock 4 experience on your PC. By emulating an Xbox 360 controller, many
-more games are accessible. Other input controllers are also supported including the
-DualSense, Switch Pro, and JoyCon controllers (**first party hardware only**).
+- [Features](#features)
+- [Supported controllers](#supported-controllers)
+- [Quick start](#quick-start)
+- [Requirements](#requirements)
+- [Documentation](#documentation)
+- [What's different in this fork](#whats-different-in-this-fork)
+- [Building from source](#building-from-source)
+- [Contributing and reporting bugs](#contributing-and-reporting-bugs)
+- [Credits](#credits)
+- [License](#license)
 
-This project is a fork of the work of Jays2Kings and Ryochan7. It adds various new features like switch 
-[debouncing](https://www.ganssle.com/debouncing.pdf), a tool that helps to fix stick drift and pitch and roll simulation
-for DS3 based on accelerometer value (which is a work of [sunnyqeen](https://github.com/sunnyqeen)).
+## Features
 
-![DS4Windows Preview](https://raw.githubusercontent.com/Ryochan7/DS4Windows/jay/ds4winwpf_screen_20200412.png)
+- **Virtual Xbox 360 or DualShock 4 output** through the ViGEmBus driver, up to 8
+  controllers at once.
+- **Profiles**: remap every button, stick, trigger, touchpad and gyro input to a controller,
+  keyboard or mouse action, with deadzones, response curves and sensitivity per axis.
+- **Auto Profiles**: switch profile automatically when a given program or window is in focus.
+- **Special actions and macros**: launch programs, load profiles, press key sequences or
+  disconnect a Bluetooth controller from a button combination.
+- **Gyro and touchpad**: use them as a mouse, a joystick or controller buttons, or pass them
+  through to games that support them.
+- **Lightbar and rumble**: battery color, custom colors, rainbow mode, rumble strength.
+- **Hide the real controller** (exclusive mode or HidHide) so games only see the virtual one
+  and you get no double input.
+- **UDP server (DSU / Cemuhook)** to send motion data to emulators such as Cemu or Dolphin, and
+  **OSC** control and monitoring for other programs.
+- **Automatic updates** for installed copies, with SHA-256 verification.
+- Light and dark theme, and an interface translated into more than 20 languages.
 
-## License
+## Supported controllers
 
-DS4Windows is licensed under the terms of the GNU General Public License version 3.
-You can find a copy of the terms and conditions of that license at
-[https://www.gnu.org/licenses/gpl-3.0.txt](https://www.gnu.org/licenses/gpl-3.0.txt). The license is also
-available in this source code from the COPYING file.
+| Family | Controllers |
+|---|---|
+| Sony | DualShock 4 (v1 and v2), DualSense, DualSense Edge, Sony Wireless Adapter, DualShock 3 through [DsHidMini](https://github.com/nefarius/DsHidMini) |
+| Nintendo | Switch Pro Controller, Joy-Con (single, pair or charging grip) |
+| Third party | Many licensed PS4 controllers (Razer, Nacon, Hori, Scuf, Astro, PowerA…) |
 
-## Downloads
+First-party hardware is strongly recommended: clones often report themselves wrongly and
+may not work. See the [full list and connection tips](docs/supported-controllers.md).
 
-- **[Releases of this fork](https://github.com/Baba0bab/DS4Windows/releases)**
+## Quick start
 
-## Install
+1. Download **`DS4Windows_<version>_x64_Setup.exe`** from the
+   [latest release](https://github.com/Baba0bab/DS4Windows/releases/latest) and run it.
+2. At the end of the setup, keep **Install the drivers (ViGEmBus, HidHide)** checked if it is
+   shown, and follow the driver setup window.
+3. Connect your controller (USB cable or Bluetooth), then click **Start** in DS4Windows.
+4. In Steam's controller settings, turn off Steam Input for PlayStation and Xbox controllers
+   (called *PlayStation / Xbox Configuration Support* in older Steam versions), otherwise
+   Steam remaps the virtual controller.
 
-Download `DS4Windows_<version>_x64_Setup.exe` from the [releases](https://github.com/Baba0bab/DS4Windows/releases) and run it.
-It installs for the current user without admin rights by default, adds a Start menu shortcut and an uninstaller,
-and installing a newer version over it keeps your profiles.
+Prefer a portable copy, an all-users install or the one-click script? Every option is
+described in the [installation guide](docs/installation.md).
 
-Alternatively, download the portable `DS4Windows_<version>_x64.zip` and extract it to your preferred place.
-`SHA256SUMS.txt` in each release lets you check the downloaded files.
+Each release contains:
 
-Alternatively, you can download [`ds4w.bat`](https://raw.githubusercontent.com/Baba0bab/DS4Windows/refs/heads/master/ds4w.bat) file and execute it. It will open a window that downloads and places the program in `%LOCALAPPDATA%\DS4Windows` and creates a desktop shortcut to the executable.
+| File | What it is |
+|---|---|
+| `DS4Windows_<version>_x64_Setup.exe` | Installer. Recommended: installs without admin rights, keeps your profiles, updates itself |
+| `DS4Windows_<version>_x64.zip` | Portable copy, extract it anywhere |
+| `SHA256SUMS.txt` | SHA-256 checksums of the two files above |
+
+> The installer is not code-signed. On a first run Windows SmartScreen may show
+> *Windows protected your PC*: click **More info**, then **Run anyway**.
 
 ## Requirements
 
-- Windows 10 or newer (Thanks Microsoft)
-- Microsoft .NET 10.0 Desktop Runtime (x64). [Download](https://dotnet.microsoft.com/en-us/download/dotnet/10.0)
-- Visual C++ 2015-2022 Redistributable. [x64](https://aka.ms/vs/17/release/vc_redist.x64.exe) or [x86](https://aka.ms/vs/17/release/vc_redist.x86.exe)
-- [ViGEmBus](https://vigem.org/) driver (DS4Windows will install it for you)
-- **Sony** DualShock 4 or other supported controller
-- Connection method:
-  - Micro USB cable
-  - [Sony Wireless Adapter](https://www.amazon.com/gp/product/B01KYVLKG2)
-  - Bluetooth 4.0 (via an
-  [adapter like this](https://www.newegg.com/Product/Product.aspx?Item=N82E16833166126)
-  or built in pc). Only use of Microsoft BT stack is supported. CSR BT stack is
-  confirmed to not work with the DS4 even though some CSR adapters work fine
-  using Microsoft BT stack. Toshiba's adapters currently do not work.
-  *Disabling 'Enable output data' in the controller profile settings might help with latency issues, but will disable lightbar and rumble support.*
-- Disable **PlayStation Configuration Support** and
-**Xbox Configuration Support** options in Steam
+- Windows 10 or 11, 64-bit.
+- [.NET 10 Desktop Runtime (x64)](https://dotnet.microsoft.com/download/dotnet/10.0). The
+  installer warns you and opens the download page if it is missing.
+- [Visual C++ Redistributable 2015-2022 (x64)](https://aka.ms/vs/17/release/vc_redist.x64.exe).
+- [ViGEmBus](https://github.com/nefarius/ViGEmBus) driver, required. DS4Windows installs it for you.
+- [HidHide](https://github.com/nefarius/HidHide) driver, recommended to avoid double input.
+- A USB cable, or Bluetooth using the **Microsoft Bluetooth stack** (built-in or a standard
+  USB adapter). Vendor Bluetooth stacks such as CSR/Toshiba are not supported.
+
+## Documentation
+
+| Guide | Read it to… |
+|---|---|
+| [Installation](docs/installation.md) | install, update, move from another version, uninstall |
+| [User guide](docs/user-guide.md) | learn every tab: controllers, profiles, auto profiles, settings |
+| [Supported controllers](docs/supported-controllers.md) | check your controller and how to connect it |
+| [Troubleshooting](docs/troubleshooting.md) | fix a controller that is not detected, double input, Steam, Bluetooth lag |
+| [Command line](docs/command-line.md) | start options and commands to control a running DS4Windows |
+| [Building from source](docs/building.md) | compile, test and package DS4Windows |
+
+The [documentation index](docs/README.md) lists every page, including the developer notes.
+The full history of changes is in the [changelog](DS4Windows/Changelog.md).
+
+## What's different in this fork
+
+Highlights since the upstream 3.9.9 release:
+
+- **.NET 10**: the .NET 8 runtime used by 3.9.9 reached end of support on 2026-11-10.
+  Dependencies are updated too.
+- **Setup program and automatic updates**: the installer keeps your profiles, and accepting an
+  update downloads it, checks its SHA-256 checksum and installs it silently.
+- **More reliable controller detection**: no more leaked device handles or controllers left
+  disabled after exclusive mode, automatic repair of controllers that Windows lists but cannot
+  use, automatic rescan, retry when ViGEmBus is not ready after sleep.
+- **Driver status in Settings**: ViGEmBus and HidHide state at a glance, with what to do to fix it.
+- **Modernized interface**: Windows 11 style light and dark themes, a reorganized Settings tab
+  and tooltips explaining the options.
+- **Many crash fixes** in profiles, the profile editor, special actions and Auto Profiles.
+
+Details for each version are in the [changelog](DS4Windows/Changelog.md).
+
+## Building from source
+
+You need the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) on Windows.
+
+```powershell
+git clone https://github.com/Baba0bab/DS4Windows.git
+cd DS4Windows
+dotnet build DS4Windows/DS4WinWPF.csproj -c Release -p:Platform=x64
+dotnet test DS4WindowsTests/DS4WindowsTests.csproj -p:Platform=x64
+```
+
+The build lands in `DS4Windows\bin\x64\Release\net10.0-windows\DS4Windows.exe`. Packaging the
+installer and publishing a release are covered in [Building from source](docs/building.md) and
+[Releasing](docs/releasing.md).
+
+## Contributing and reporting bugs
+
+Bug reports, translations and pull requests are welcome. Please read
+[CONTRIBUTING.md](CONTRIBUTING.md) first: it explains what to include in a bug report (your
+log file helps a lot) and how to prepare a pull request. Security issues should be reported
+privately as described in [SECURITY.md](SECURITY.md).
+
+## Credits
+
+DS4Windows exists thanks to the people who built it before this fork:
+
+- **Scarlet.Crush, InhexSTER, HecticSeptic and electrobrains**, authors of the original
+  DS4Tool and DS4Windows,
+- **Jays2Kings**, who developed DS4Windows from 2013 to 2016,
+- **Ryochan7 (Travis Nickles)**, who maintained and greatly extended it from 2017 to 2023,
+- **schmaldeo**, who maintained it until 3.9.9 and added button debouncing and the stick
+  drift calibration tool,
+- **sunnyqeen**, for the DualShock 3 pitch and roll simulation,
+- every contributor listed in [contributors.txt](contributors.txt),
+- **Nefarius** for the [ViGEmBus](https://github.com/nefarius/ViGEmBus) and
+  [HidHide](https://github.com/nefarius/HidHide) drivers.
+
+Third-party code included in the source is listed in [NOTICE.txt](NOTICE.txt).
+
+## License
+
+DS4Windows is free software released under the
+[GNU General Public License v3.0](LICENSE.txt). You can redistribute and modify it under the
+terms of that license.
