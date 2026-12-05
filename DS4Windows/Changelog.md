@@ -1,3 +1,35 @@
+## Version 4.2.4
+
+**GameCube controllers**
+* GameCube controller adapters in PC mode (Mayflash and compatible, USB 0079:1846) are now supported. Each port with a controller shows up as its own controller, "GameCube Adapter (port N)", and drives a virtual Xbox 360 controller
+* Turn it on with "GameCube Adapter Support" in Device Options or in the first launch window. It is off by default, like the other controllers that are not a DS4
+* A, B, X and Y keep their meaning, Z is R1 and Start is Options. Pressing L or R all the way down counts as a fully pressed trigger
+* The rest position of the sticks and triggers is taken when the controller is found. Hold X + Y + Start for 3 seconds to recalibrate, as on a GameCube
+* Rumble works when the adapter's power cable is plugged in
+* A controller plugged in or out of an adapter port is detected within a second, and empty ports are not listed as controllers
+* Each port keeps the same address from one session to the next, so linked profiles keep working
+
+**Stability**
+* An error in a window no longer closes DS4Windows: it is written to the log and DS4Windows keeps running
+* An error while reading a controller, in the OSC or UDP server, or while plugging or unplugging a virtual controller is written to the log instead of closing DS4Windows
+* Unplugging a controller while the window was updating the controller list could freeze DS4Windows
+* DS4Windows starts even when one of its settings files (Profiles.xml, Actions.xml, LinkedProfiles.xml, Auto Profiles.xml, OutputSlots.xml) is held by another program or damaged: the problem is written to the log. A damaged profile no longer crashes when it is loaded
+* Auto profiles no longer crash when a program shows a window with a very long title
+* Malformed OSC messages no longer crash DS4Windows
+* Selecting a DS3 controller in Device Options no longer crashes
+
+**Fixes**
+* Auto profiles, profile switching by swiping on the touchpad and the controller readout of the profile editor no longer stop for good after an error
+* An error while checking the HidHide whitelist at startup no longer keeps the service from starting
+* The command line commands (changeledcolor, loadprofile), the tray menu and a profile created from the profile editor now act on the right controller when controllers were connected in another order
+
+**Driver setup**
+* Clicking Finished without installing anything, declining the administrator prompt or having no network no longer crashes the driver setup window
+* The Xbox 360 controller link opens again
+
+**Macros**
+* The macro recorder no longer crashes when a mouse button is released outside the window, when a preset file cannot be read, or while recording controller input
+
 ## Version 4.2.3
 
 **Controllers seen by games**
