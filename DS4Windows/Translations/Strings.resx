@@ -327,9 +327,6 @@
   <data name="AutoProfTitleTip" xml:space="preserve">
     <value>Window title. ^ABC = Match at the beginning of string (^) | ABC$ = Match at the end of string ($) | *ABC =Contains a string (*)</value>
   </data>
-  <data name="GamepadTest" xml:space="preserve">
-    <value>Gamepad Test</value>
-  </data>
   <data name="EnableOutputDataToDS4" xml:space="preserve">
     <value>Enable Output data to DS4</value>
   </data>
@@ -351,9 +348,6 @@ Changes to this option takes effect at the gamepad connection time.</value>
     <value>Some games implement a block that causes DS4 input to be ignored if a game detects either DS4Windows.exe or InputMapper.exe running at the time. A workaround to the block is to rename DS4Windows.exe so the check in the game fails. Specifying a custom exe name here allows DS4Updater to automatically update a custom copy of DS4Windows to the desired file name. Make sure to omit the extension.
 
 Example: whyme_DS4Windows</value>
-  </data>
-  <data name="XInputChecker" xml:space="preserve">
-    <value>XInputChecker</value>
   </data>
   <data name="Controller5Text" xml:space="preserve">
     <value>Controller 5</value>
@@ -1565,10 +1559,7 @@ The release page will open so you can download the new version.</value>
     <value>Opens the Windows Game Controllers panel (joy.cpl).</value>
   </data>
   <data name="GamepadTestTip" xml:space="preserve">
-    <value>Opens gamepad-tester.com in your browser to test the controllers that Windows sees.</value>
-  </data>
-  <data name="XInputCheckerTip" xml:space="preserve">
-    <value>Lists the XInput (Xbox type) controllers that Windows currently sees, to check the virtual controller.</value>
+    <value>Opens this online test site in your browser. To check the virtual Xbox 360 controller, Controllers seen by games is more precise.</value>
   </data>
   <data name="DeviceOptionsTip" xml:space="preserve">
     <value>Options per controller type: supported controllers, LED behavior, Joy-Con pairing…</value>
@@ -1643,5 +1634,110 @@ The release page will open so you can download the new version.</value>
   </data>
   <data name="ControllerRegOptWin.SupportedControllers" xml:space="preserve">
     <value>Supported controllers</value>
+  </data>
+  <data name="XInputTester.Intro" xml:space="preserve">
+    <value>Most PC games see controllers as Xbox controllers, in 4 slots (the Windows XInput interface). This window reads them the same way: press the buttons and move the sticks to see what games will get.</value>
+  </data>
+  <data name="XInputTester.Summary" xml:space="preserve">
+    <value>Controllers seen by games: {0}. Virtual Xbox 360 controllers from DS4Windows: {1}.</value>
+  </data>
+  <data name="XInputTester.Slot" xml:space="preserve">
+    <value>Slot {0}</value>
+  </data>
+  <data name="XInputTester.Connected" xml:space="preserve">
+    <value>Controller connected</value>
+  </data>
+  <data name="XInputTester.NotConnected" xml:space="preserve">
+    <value>Empty</value>
+  </data>
+  <data name="XInputTester.OwnerDS4Windows" xml:space="preserve">
+    <value>DS4Windows virtual controller, fed by controller {0}</value>
+  </data>
+  <data name="XInputTester.OwnerDS4WindowsUnbound" xml:space="preserve">
+    <value>DS4Windows virtual controller in output slot {0}, with no controller bound to it</value>
+  </data>
+  <data name="XInputTester.OwnerOther" xml:space="preserve">
+    <value>Not from DS4Windows: a real Xbox controller or another program's virtual controller</value>
+  </data>
+  <data name="XInputTester.OwnerUnknown" xml:space="preserve">
+    <value>Maybe from DS4Windows: ViGEmBus did not report which slot each DS4Windows virtual controller uses</value>
+  </data>
+  <data name="XInputTester.TypeGamepad" xml:space="preserve">
+    <value>Gamepad</value>
+  </data>
+  <data name="XInputTester.TypeWheel" xml:space="preserve">
+    <value>Wheel</value>
+  </data>
+  <data name="XInputTester.TypeArcadeStick" xml:space="preserve">
+    <value>Arcade stick</value>
+  </data>
+  <data name="XInputTester.TypeFlightStick" xml:space="preserve">
+    <value>Flight stick</value>
+  </data>
+  <data name="XInputTester.TypeDancePad" xml:space="preserve">
+    <value>Dance pad</value>
+  </data>
+  <data name="XInputTester.TypeGuitar" xml:space="preserve">
+    <value>Guitar</value>
+  </data>
+  <data name="XInputTester.TypeDrumKit" xml:space="preserve">
+    <value>Drum kit</value>
+  </data>
+  <data name="XInputTester.TypeArcadePad" xml:space="preserve">
+    <value>Arcade pad</value>
+  </data>
+  <data name="XInputTester.TypeOther" xml:space="preserve">
+    <value>Other device type</value>
+  </data>
+  <data name="XInputTester.Wired" xml:space="preserve">
+    <value>Wired</value>
+  </data>
+  <data name="XInputTester.Wireless" xml:space="preserve">
+    <value>Wireless</value>
+  </data>
+  <data name="XInputTester.WirelessBattery" xml:space="preserve">
+    <value>Wireless, battery {0}</value>
+  </data>
+  <data name="XInputTester.BatteryEmpty" xml:space="preserve">
+    <value>empty</value>
+  </data>
+  <data name="XInputTester.BatteryLow" xml:space="preserve">
+    <value>low</value>
+  </data>
+  <data name="XInputTester.BatteryMedium" xml:space="preserve">
+    <value>medium</value>
+  </data>
+  <data name="XInputTester.BatteryFull" xml:space="preserve">
+    <value>full</value>
+  </data>
+  <data name="XInputTester.Rumble" xml:space="preserve">
+    <value>Test rumble:</value>
+  </data>
+  <data name="XInputTester.RumbleStrong" xml:space="preserve">
+    <value>Strong motor</value>
+  </data>
+  <data name="XInputTester.RumbleWeak" xml:space="preserve">
+    <value>Weak motor</value>
+  </data>
+  <data name="XInputTester.RumbleTip" xml:space="preserve">
+    <value>Vibrates for a moment, the way a game would. For a DS4Windows virtual controller, the rumble goes through DS4Windows to your controller, so this also tests that path.</value>
+  </data>
+  <data name="XInputTester.NotAvailable" xml:space="preserve">
+    <value>Controllers cannot be read on this system: xinput1_4.dll could not be loaded.</value>
+  </data>
+  <data name="XInputTester.ServiceStopped" xml:space="preserve">
+    <value>DS4Windows is stopped, so its virtual controllers are unplugged. Start it to test them.</value>
+  </data>
+  <data name="XInputTester.NoVirtualPad" xml:space="preserve">
+    <value>DS4Windows has no virtual Xbox 360 controller plugged in. Connect a controller and check that its profile uses the Xbox 360 output.</value>
+  </data>
+  <data name="XInputTester.BeyondFourSlots" xml:space="preserve">
+    <value>Virtual controllers past the 4th slot: {0}. Games only see 4 Xbox controllers, so they cannot see these.</value>
+  </data>
+  <data name="XInputTester.Title" xml:space="preserve">
+    <value>Controllers seen by games</value>
+  </data>
+  <data name="XInputTester.Tip" xml:space="preserve">
+    <value>Shows the Xbox controllers games see, which one comes from DS4Windows, their buttons and sticks live, and tests the rumble.</value>
   </data>
 </root>

@@ -327,9 +327,6 @@
   <data name="AutoProfTitleTip" xml:space="preserve">
     <value>Window title. ^ABC = Match at the beginning of string (^) | ABC$ = Match at the end of string ($) | *ABC =Contains a string (*)</value>
   </data>
-  <data name="GamepadTest" xml:space="preserve">
-    <value>Teste de comando</value>
-  </data>
   <data name="EnableOutputDataToDS4" xml:space="preserve">
     <value>Ativar a saída de data para DS4</value>
   </data>
@@ -351,9 +348,6 @@ Mudanças só serão aplicadas ao conectar o comando.</value>
     <value>Alguns jogos implementam um bloqueio que faz com que a entrada DS4 seja ignorada se um jogo detectar DS4Windows.exe ou InputMapper.exe em execução no momento. Uma solução alternativa para o bloqueio é renomear DS4Windows.exe para que a verificação do jogo falhe. Especificar um nome exe personalizado aqui permite que o DS4Updater atualize automaticamente uma cópia personalizada do DS4Windows para o nome de arquivo desejado. Certifi~ca-te que omites a extensão.
 
 Exemplo: whyme_DS4Windows</value>
-  </data>
-  <data name="XInputChecker" xml:space="preserve">
-    <value>XInputChecker</value>
   </data>
   <data name="Controller5Text" xml:space="preserve">
     <value>Comando 5</value>

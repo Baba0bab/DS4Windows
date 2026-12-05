@@ -326,9 +326,6 @@
   <data name="AutoProfTitleTip" xml:space="preserve">
     <value>Titel venster. ^ABC = komt overeen met begin van de tekst (^) | ABC$ = komt overeen met einde van de tekst ($) | *ABC = bevat tekst (*)</value>
   </data>
-  <data name="GamepadTest" xml:space="preserve">
-    <value>Controller testen</value>
-  </data>
   <data name="EnableOutputDataToDS4" xml:space="preserve">
     <value>Sta data uitvoer naar DS4 toe</value>
   </data>
@@ -350,9 +347,6 @@ Wijzigen op deze instellingen hebben effect op de verbindingssnelheid van de con
     <value>Sommige spellen blokkeren de invoer van DS4 als ze DS4Windows.exe of InputMapper.exe zien. Een oplossing is om DS4Windows.exe te hernoemen zodat de check faalt en de game normaal werkt. Hier een aangepaste exe naam invullen staat DS4Updater toe om automatisch een aangepaste kopie van DS4Windows te maken met de gewenste naam. Zorg ervoor dat je geen bestandextensie toevoegt.
 
 Voorbeeld: waaromik_DS4Windows</value>
-  </data>
-  <data name="XInputChecker" xml:space="preserve">
-    <value>XInputChecker</value>
   </data>
   <data name="Controller5Text" xml:space="preserve">
     <value>Controller 5</value>

@@ -326,9 +326,6 @@
   <data name="AutoProfTitleTip" xml:space="preserve">
     <value>Fenstertitel. ^ABC = Übereinstimmung am Anfang der Zeichenfolge (^) | ABC$ = Übereinstimmung am Ende der Zeichenfolge ($) | *ABC = Enthält eine Zeichenfolge (*)</value>
   </data>
-  <data name="GamepadTest" xml:space="preserve">
-    <value>Gamepad-Test</value>
-  </data>
   <data name="EnableOutputDataToDS4" xml:space="preserve">
     <value>Datenausgabe an DS4 aktivieren</value>
   </data>
@@ -361,9 +358,6 @@
     <value>Einige Spiele ignorieren DS4-Eingaben wenn sie erkennen, dass DS4Windows.exe oder InputMapper.exe läuft. Mit dem Umbenennen von DS4Windows.exe schlägt die Überprüfung im Spiel fehl und die Sperre kann somit umgangen werden. Wird hier ein eigener EXE-Name angegeben, kann DS4Updater eine Kopie von DS4Windows mit dem eigenen Namen automatisch aktualisieren. Stelle sicher, dass die Dateiendung weggelassen wird.
 
 Beispiel: whyme_DS4Windows</value>
-  </data>
-  <data name="XInputChecker" xml:space="preserve">
-    <value>XInput-Tester</value>
   </data>
   <data name="Controller5Text" xml:space="preserve">
     <value>Controller 5</value>

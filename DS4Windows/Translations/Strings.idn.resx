@@ -327,9 +327,6 @@
   <data name="AutoProfTitleTip" xml:space="preserve">
     <value>Judul Window. ^ABC = Cocok di awal string (^) | ABC$ = Cocok di akhir string ($) | ABC = Mengandung string ()</value>
   </data>
-  <data name="GamepadTest" xml:space="preserve">
-    <value>Kontroler Test</value>
-  </data>
   <data name="EnableOutputDataToDS4" xml:space="preserve">
     <value>Aktifkan Pengiriman data ke DS4</value>
   </data>
@@ -349,9 +346,6 @@ Perubahan pada opsi ini berlaku saat kontroler terhubung</value>
   </data>
   <data name="CustomExeNameInfo" xml:space="preserve">
     <value>Beberapa permainan menerapkan pemblokiran yang menyebabkan input dari DS4 diabaikan jika permainan tersebut mendeteksi DS4Windows.exe atau InputMapper.exe berjalan pada saat yang sama. Solusi alternatif untuk mengatasi pemblokiran ini adalah dengan mengganti nama DS4Windows.exe sehingga pemeriksaan pada game tersebut gagal. Menentukan nama exe kustom di sini memungkinkan DS4Updater untuk secara otomatis memperbarui salinan kustom DS4Windows ke nama file yang diinginkan. Pastikan untuk menghilangkan ekstensinya. Contoh: whyme_DS4Windows</value>
-  </data>
-  <data name="XInputChecker" xml:space="preserve">
-    <value>Pemeriksa XInput</value>
   </data>
   <data name="Controller5Text" xml:space="preserve">
     <value>Kontroler 5</value>

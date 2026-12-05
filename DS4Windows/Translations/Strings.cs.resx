@@ -327,9 +327,6 @@
   <data name="AutoProfTitleTip" xml:space="preserve">
     <value>Window title. ^ABC = Match at the beginning of string (^) | ABC$ = Match at the end of string ($) | *ABC =Contains a string (*)</value>
   </data>
-  <data name="GamepadTest" xml:space="preserve">
-    <value>Test ovladače</value>
-  </data>
   <data name="EnableOutputDataToDS4" xml:space="preserve">
     <value>Enable Output data to DS4</value>
   </data>
@@ -351,9 +348,6 @@ Changes to this option takes effect at the gamepad connection time.</value>
     <value>Some games implement a block that causes DS4 input to be ignored if a game detects either DS4Windows.exe or InputMapper.exe running at the time. A workaround to the block is to rename DS4Windows.exe so the check in the game fails. Specifying a custom exe name here allows DS4Updater to automatically update a custom copy of DS4Windows to the desired file name. Make sure to omit the extension.
 
 Example: whyme_DS4Windows</value>
-  </data>
-  <data name="XInputChecker" xml:space="preserve">
-    <value>XInputChecker</value>
   </data>
   <data name="Controller5Text" xml:space="preserve">
     <value>Controller 5</value>

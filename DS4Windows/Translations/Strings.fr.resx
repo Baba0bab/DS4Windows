@@ -326,9 +326,6 @@
   <data name="AutoProfTitleTip" xml:space="preserve">
     <value>Le titre de fenêtre. ^ABC = Correspondance au début de la chaîne (^) | ABC$ =  Correspondance à la fin de la chaîne ($) | *ABC = Contient une chaîne (*)</value>
   </data>
-  <data name="GamepadTest" xml:space="preserve">
-    <value>Tester la manette de jeu</value>
-  </data>
   <data name="EnableOutputDataToDS4" xml:space="preserve">
     <value>Activer la sortie de données vers DS4</value>
   </data>
@@ -350,9 +347,6 @@ Les modifications apportées à cette option prennent effet au moment de la conn
     <value>Certains jeux implémentent un script qui ignore les entrée de la manette DS4 si les processus DS4Windows.exe ou InputMapper.exe sont en cours d'exécution. Il est possible de contourner ce blocage en modifiant le nom DS4Windows.exe afin que la détection échoue. Spécifier le nom personnalisé ici permet à DS4Updater de mettre à jour automatiquement une copie personnalisée de DS4Windows avec le nom de fichier souhaité. Assurez-vous d'omettre l'extension.
 
 Exemple : tu_es_tilte_boubou_DS4Windows</value>
-  </data>
-  <data name="XInputChecker" xml:space="preserve">
-    <value>Détection XInput</value>
   </data>
   <data name="Controller5Text" xml:space="preserve">
     <value>Manette 5</value>
@@ -831,10 +825,7 @@ La page de la version va s'ouvrir pour télécharger la nouvelle version.</value
     <value>Ouvre le panneau Contrôleurs de jeu de Windows (joy.cpl).</value>
   </data>
   <data name="GamepadTestTip" xml:space="preserve">
-    <value>Ouvre gamepad-tester.com dans le navigateur pour tester les manettes vues par Windows.</value>
-  </data>
-  <data name="XInputCheckerTip" xml:space="preserve">
-    <value>Liste les manettes XInput (type Xbox) que Windows voit actuellement, pour vérifier la manette virtuelle.</value>
+    <value>Ouvre ce site de test en ligne dans le navigateur. Pour vérifier la manette virtuelle Xbox 360, Manettes vues par les jeux est plus précis.</value>
   </data>
   <data name="DeviceOptionsTip" xml:space="preserve">
     <value>Options par type de manette : manettes prises en charge, comportement des LED, association des Joy-Con…</value>
@@ -909,5 +900,110 @@ La page de la version va s'ouvrir pour télécharger la nouvelle version.</value
   </data>
   <data name="ControllerRegOptWin.SupportedControllers" xml:space="preserve">
     <value>Manettes prises en charge</value>
+  </data>
+  <data name="XInputTester.Intro" xml:space="preserve">
+    <value>La plupart des jeux PC voient les manettes comme des manettes Xbox, dans 4 emplacements (l'interface XInput de Windows). Cette fenêtre les lit de la même façon : appuyez sur les boutons et bougez les sticks pour voir ce que les jeux recevront.</value>
+  </data>
+  <data name="XInputTester.Summary" xml:space="preserve">
+    <value>Manettes vues par les jeux : {0}. Manettes virtuelles Xbox 360 de DS4Windows : {1}.</value>
+  </data>
+  <data name="XInputTester.Slot" xml:space="preserve">
+    <value>Emplacement {0}</value>
+  </data>
+  <data name="XInputTester.Connected" xml:space="preserve">
+    <value>Manette connectée</value>
+  </data>
+  <data name="XInputTester.NotConnected" xml:space="preserve">
+    <value>Vide</value>
+  </data>
+  <data name="XInputTester.OwnerDS4Windows" xml:space="preserve">
+    <value>Manette virtuelle de DS4Windows, pilotée par la manette {0}</value>
+  </data>
+  <data name="XInputTester.OwnerDS4WindowsUnbound" xml:space="preserve">
+    <value>Manette virtuelle de DS4Windows dans l'emplacement de sortie {0}, sans manette associée</value>
+  </data>
+  <data name="XInputTester.OwnerOther" xml:space="preserve">
+    <value>Pas de DS4Windows : une vraie manette Xbox ou la manette virtuelle d'un autre programme</value>
+  </data>
+  <data name="XInputTester.OwnerUnknown" xml:space="preserve">
+    <value>Peut-être de DS4Windows : ViGEmBus n'a pas indiqué quel emplacement utilise chaque manette virtuelle de DS4Windows</value>
+  </data>
+  <data name="XInputTester.TypeGamepad" xml:space="preserve">
+    <value>Manette</value>
+  </data>
+  <data name="XInputTester.TypeWheel" xml:space="preserve">
+    <value>Volant</value>
+  </data>
+  <data name="XInputTester.TypeArcadeStick" xml:space="preserve">
+    <value>Stick arcade</value>
+  </data>
+  <data name="XInputTester.TypeFlightStick" xml:space="preserve">
+    <value>Joystick de vol</value>
+  </data>
+  <data name="XInputTester.TypeDancePad" xml:space="preserve">
+    <value>Tapis de danse</value>
+  </data>
+  <data name="XInputTester.TypeGuitar" xml:space="preserve">
+    <value>Guitare</value>
+  </data>
+  <data name="XInputTester.TypeDrumKit" xml:space="preserve">
+    <value>Kit de batterie</value>
+  </data>
+  <data name="XInputTester.TypeArcadePad" xml:space="preserve">
+    <value>Manette arcade</value>
+  </data>
+  <data name="XInputTester.TypeOther" xml:space="preserve">
+    <value>Autre type d'appareil</value>
+  </data>
+  <data name="XInputTester.Wired" xml:space="preserve">
+    <value>Filaire</value>
+  </data>
+  <data name="XInputTester.Wireless" xml:space="preserve">
+    <value>Sans fil</value>
+  </data>
+  <data name="XInputTester.WirelessBattery" xml:space="preserve">
+    <value>Sans fil, batterie {0}</value>
+  </data>
+  <data name="XInputTester.BatteryEmpty" xml:space="preserve">
+    <value>vide</value>
+  </data>
+  <data name="XInputTester.BatteryLow" xml:space="preserve">
+    <value>faible</value>
+  </data>
+  <data name="XInputTester.BatteryMedium" xml:space="preserve">
+    <value>moyenne</value>
+  </data>
+  <data name="XInputTester.BatteryFull" xml:space="preserve">
+    <value>pleine</value>
+  </data>
+  <data name="XInputTester.Rumble" xml:space="preserve">
+    <value>Tester les vibrations :</value>
+  </data>
+  <data name="XInputTester.RumbleStrong" xml:space="preserve">
+    <value>Moteur fort</value>
+  </data>
+  <data name="XInputTester.RumbleWeak" xml:space="preserve">
+    <value>Moteur faible</value>
+  </data>
+  <data name="XInputTester.RumbleTip" xml:space="preserve">
+    <value>Fait vibrer un instant, comme le ferait un jeu. Pour une manette virtuelle de DS4Windows, la vibration passe par DS4Windows jusqu'à votre manette : cela teste aussi ce chemin.</value>
+  </data>
+  <data name="XInputTester.NotAvailable" xml:space="preserve">
+    <value>Impossible de lire les manettes sur ce système : xinput1_4.dll n'a pas pu être chargé.</value>
+  </data>
+  <data name="XInputTester.ServiceStopped" xml:space="preserve">
+    <value>DS4Windows est arrêté, ses manettes virtuelles sont donc débranchées. Démarrez-le pour les tester.</value>
+  </data>
+  <data name="XInputTester.NoVirtualPad" xml:space="preserve">
+    <value>DS4Windows n'a branché aucune manette virtuelle Xbox 360. Connectez une manette et vérifiez que son profil utilise la sortie Xbox 360.</value>
+  </data>
+  <data name="XInputTester.BeyondFourSlots" xml:space="preserve">
+    <value>Manettes virtuelles au-delà du 4e emplacement : {0}. Les jeux ne voient que 4 manettes Xbox, ils ne peuvent donc pas les voir.</value>
+  </data>
+  <data name="XInputTester.Title" xml:space="preserve">
+    <value>Manettes vues par les jeux</value>
+  </data>
+  <data name="XInputTester.Tip" xml:space="preserve">
+    <value>Montre les manettes Xbox que voient les jeux, laquelle vient de DS4Windows, leurs boutons et sticks en direct, et teste les vibrations.</value>
   </data>
 </root>

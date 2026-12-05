@@ -327,9 +327,6 @@
   <data name="AutoProfTitleTip" xml:space="preserve">
     <value>Window title. ^ABC = Match at the beginning of string (^) | ABC$ = Match at the end of string ($) | *ABC =Contains a string (*)</value>
   </data>
-  <data name="GamepadTest" xml:space="preserve">
-    <value>تجربة يد التحكم</value>
-  </data>
   <data name="EnableOutputDataToDS4" xml:space="preserve">
     <value>DS4 تمكين بيانات الإخراج لـ</value>
   </data>
@@ -352,9 +349,6 @@
     <value>.قيد التشغيل DS4Windows.exe / InputMapper.exe بعض الألعاب تقوم بمنع التحكم إذا اكتشفت
 .الحل البديل إعادة تسميته لشيء أخر ليفشل منع اللعبة
 .تحديد اسم جديد هنا يسمح لبرنامج التحديث لمعرفة اسم الملف</value>
-  </data>
-  <data name="XInputChecker" xml:space="preserve">
-    <value>XInputChecker</value>
   </data>
   <data name="Controller5Text" xml:space="preserve">
     <value>يد تحكم 5</value>

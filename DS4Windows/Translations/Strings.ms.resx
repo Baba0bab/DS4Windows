@@ -327,9 +327,6 @@
   <data name="AutoProfTitleTip" xml:space="preserve">
     <value>Tajuk tetingkap. ^ABC = Padankan pada permulaan rentetan (^) | ABC$ = Padankan di hujung rentetan ($) | *ABC = Mengandungi rentetan (*)</value>
   </data>
-  <data name="GamepadTest" xml:space="preserve">
-    <value>Ujian Pad Permainan</value>
-  </data>
   <data name="EnableOutputDataToDS4" xml:space="preserve">
     <value>Dayakan data Output kepada DS4</value>
   </data>
@@ -351,9 +348,6 @@ Perubahan pada pilihan ini berkuat kuasa pada masa sambungan pad permainan.</val
     <value>Sesetengah permainan melaksanakan sekatan yang menyebabkan input DS4 diabaikan jika permainan mengesan sama ada 'DS4Windows.exe' atau 'InputMapper.exe' berjalan pada masa itu. Penyelesaian kepada sekatan itu ialah menamakan semula 'DS4Windows.exe' supaya semakan dalam permainan gagal. Menentukan nama exe tersuai di sini membolehkan DS4Updater mengemas kini salinan tersuai DS4Windows secara automatik kepada nama fail yang dikehendaki. Pastikan anda meninggalkan sambungan.
 
 Contoh: whyme_DS4Windows</value>
-  </data>
-  <data name="XInputChecker" xml:space="preserve">
-    <value>XInputChecker</value>
   </data>
   <data name="Controller5Text" xml:space="preserve">
     <value>Alat Kawalan 5</value>

@@ -327,9 +327,6 @@
   <data name="AutoProfTitleTip" xml:space="preserve">
     <value>Τίτλος Παραθύρου. ^ABC = Ταύτιση με την αρχή της συμβολοσειράς (^) | ABC$ = Ταύτιση με το τέλος της συμβολοσειράς ($) | *ABC = Περιέχει τη συμβολοσειρά (*)</value>
   </data>
-  <data name="GamepadTest" xml:space="preserve">
-    <value>Έλεγχος Χειριστηρίου</value>
-  </data>
   <data name="EnableOutputDataToDS4" xml:space="preserve">
     <value>Ενεργοποίηση Δεδομένων Εξόδου του DS4</value>
   </data>
@@ -351,9 +348,6 @@
     <value>Κάποια παιχνίδια εφαρμόζουν κώδικα που αγνοούν την είσοδο του DS4 αν το παιχνίδι ανιχνεύσει το DS4Windows.exe ή το InputMapper.exe να τρέχει. Μια παράκμψη για τον κώδικα είναι  η μετονομασία του DS4Windows.exe ώστε ο έλεγχος να αποτυγχάνει. Πιο συγκεκριμένα ένα προσαρμοσμένο exe επιτρέπει στον DS4Updater να ενημερώνει αυτόματα ένα προσαρμοσμένο αντίγραφο του DS4Windows με το επιθυμητό όνομα αρχείου. Σιγουρευτείτε να παραλείψετε την επέκταση.
 
 Example: whyme_DS4Windows</value>
-  </data>
-  <data name="XInputChecker" xml:space="preserve">
-    <value>XInputChecker</value>
   </data>
   <data name="Controller5Text" xml:space="preserve">
     <value>Χειριστήριο 5</value>

@@ -327,9 +327,6 @@
   <data name="AutoProfTitleTip" xml:space="preserve">
     <value>Window title. ^ABC = Match at the beginning of string (^) | ABC$ = Match at the end of string ($) | *ABC =Contains a string (*)</value>
   </data>
-  <data name="GamepadTest" xml:space="preserve">
-    <value>Testar controle</value>
-  </data>
   <data name="EnableOutputDataToDS4" xml:space="preserve">
     <value>Habilitar saida de dados para o DS4</value>
   </data>
@@ -351,9 +348,6 @@
     <value>Alguns jogos implementam um bloco que faz com que a entrada DS4 seja ignorada se um jogo detectar DS4Windows.exe ou InputMapper.exe rodando no momento. Uma alternativa para o bloco é renomear DS4Windows.exe para que a verificação no jogo falhe. Especificar um nome de exe personalizado aqui permite que DS4Updater atualize automaticamente uma cópia personalizada de DS4Windows para o nome de arquivo desejado. Certifique-se de omitir a extensão.
 
     Exemplo: whyme_DS4Windows</value>
-  </data>
-  <data name="XInputChecker" xml:space="preserve">
-    <value>XInputChecker</value>
   </data>
   <data name="Controller5Text" xml:space="preserve">
     <value>Controller 5</value>

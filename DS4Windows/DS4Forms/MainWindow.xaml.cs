@@ -76,6 +76,7 @@ namespace DS4WinWPF.DS4Forms
         private NonFormTimer autoProfilesTimer;
         private AutoProfileChecker autoprofileChecker;
         private ProfileEditor editor;
+        private XInputTesterWindow xinputTesterWindow;
         private bool preserveSize = true;
         private Size oldSize;
         private bool contextclose;
@@ -1848,19 +1849,24 @@ Suspend support not enabled.", true);
                 MessageBoxImage.Information);
         }
 
-        private void XinputCheckerBtn_Click(object sender, RoutedEventArgs e)
+        private void XinputTesterBtn_Click(object sender, RoutedEventArgs e)
         {
-            string path = System.IO.Path.Combine(Global.exedirpath, "Tools",
-                "XInputChecker", "XInputChecker.exe");
-
-            if (File.Exists(path))
+            // One window at a time: bring the open one back instead
+            if (xinputTesterWindow != null)
             {
-                try
+                if (xinputTesterWindow.WindowState == WindowState.Minimized)
                 {
-                    using (Process proc = Process.Start(path)) { }
+                    xinputTesterWindow.WindowState = WindowState.Normal;
                 }
-                catch { }
+
+                xinputTesterWindow.Activate();
+                return;
             }
+
+            xinputTesterWindow = new XInputTesterWindow();
+            xinputTesterWindow.Owner = this;
+            xinputTesterWindow.Closed += (_, _) => xinputTesterWindow = null;
+            xinputTesterWindow.Show();
         }
 
         private void ChecklogViewBtn_Click(object sender, RoutedEventArgs e)

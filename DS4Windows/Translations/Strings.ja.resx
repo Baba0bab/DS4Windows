@@ -327,9 +327,6 @@
   <data name="AutoProfTitleTip" xml:space="preserve">
     <value>ウィンドウ名。^ABC = ABCで始まる文字列に一致 (^) | ABC$ = ABCで終わる文字列に一致 ($) | *ABC = ABCを含む文字列に一致 (*)</value>
   </data>
-  <data name="GamepadTest" xml:space="preserve">
-    <value>ゲームパッド入力テスト</value>
-  </data>
   <data name="EnableOutputDataToDS4" xml:space="preserve">
     <value>DS4にデータを出力する</value>
   </data>
@@ -351,9 +348,6 @@
     <value>いくつかのゲームは、実行時に DS4Windows.exe や InputMapper.exe を検出すると、そこからの入力を無視するように実装されています。その回避策として、DS4Windows.exe をリネームします。ここにカスタム実行ファイル名を指定すると、DS4Updater が自動的に DS4Windows を指定された名前にコピーして使用します。 拡張子は必ず取り除いてください。
 
 例: whyme_DS4Windows</value>
-  </data>
-  <data name="XInputChecker" xml:space="preserve">
-    <value>XInputChecker</value>
   </data>
   <data name="Controller5Text" xml:space="preserve">
     <value>コントローラー5</value>

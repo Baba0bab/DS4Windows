@@ -441,11 +441,12 @@
                                 <Button x:Name="controlPanelBtn" Style="{StaticResource SettingsLink}" Click="ControlPanelBtn_Click" ToolTip="{lex:Loc ControlPanelTip}">
                                     <TextBlock Text="{lex:Loc ControlPanel}" TextDecorations="Underline" Foreground="{DynamicResource AccentColor}" Cursor="Hand" />
                                 </Button>
-                                <Button x:Name="html5GameBtn" Style="{StaticResource SettingsLink}" Click="Html5GameBtn_Click" ToolTip="{lex:Loc GamepadTestTip}">
-                                    <TextBlock Text="{lex:Loc GamepadTest}" TextDecorations="Underline" Foreground="{DynamicResource AccentColor}" Cursor="Hand" />
+                                <Button x:Name="xinputTesterBtn" Style="{StaticResource SettingsLink}" Click="XinputTesterBtn_Click" ToolTip="{lex:Loc XInputTester.Tip}">
+                                    <TextBlock Text="{lex:Loc XInputTester.Title}" TextDecorations="Underline" Foreground="{DynamicResource AccentColor}" Cursor="Hand" />
                                 </Button>
-                                <Button x:Name="xinputCheckerBtn" Style="{StaticResource SettingsLink}" Click="XinputCheckerBtn_Click" ToolTip="{lex:Loc XInputCheckerTip}">
-                                    <TextBlock Text="{lex:Loc XInputChecker}" TextDecorations="Underline" Foreground="{DynamicResource AccentColor}" Cursor="Hand" />
+                                <!-- Named after the site, not translated: it is an external web page, not the controller test of DS4Windows -->
+                                <Button x:Name="html5GameBtn" Style="{StaticResource SettingsLink}" Click="Html5GameBtn_Click" ToolTip="{lex:Loc GamepadTestTip}">
+                                    <TextBlock Text="gamepad-tester.com ↗" TextDecorations="Underline" Foreground="{DynamicResource AccentColor}" Cursor="Hand" />
                                 </Button>
                                 <Button x:Name="checklogViewBtn" Style="{StaticResource SettingsLink}" Click="ChecklogViewBtn_Click">
                                     <TextBlock Text="{lex:Loc Changelog}" TextDecorations="Underline" Foreground="{DynamicResource AccentColor}" Cursor="Hand" />

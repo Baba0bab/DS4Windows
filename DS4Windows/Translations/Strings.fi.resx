@@ -327,9 +327,6 @@
   <data name="AutoProfTitleTip" xml:space="preserve">
     <value>Ikkunan otsikko. ^ABC = Vastaa merkkijonon alussa (^) | ABC$ = Vastaa merkkijonon lopussa ($) | *ABC =Sisältää merkkijonon (*)</value>
   </data>
-  <data name="GamepadTest" xml:space="preserve">
-    <value>Peliohjaimen testi</value>
-  </data>
   <data name="EnableOutputDataToDS4" xml:space="preserve">
     <value>Ota käyttöön Output data to DS4</value>
   </data>
@@ -351,9 +348,6 @@ Muutokset tähän asetukseen tulevat voimaan peliohjaimen yhteyden aikana.</valu
     <value>Jotkut pelit toteuttavat lohkon, joka ohittaa DS4-syötteen, jos peli havaitsee joko DS4Windows.exe- tai InputMapper.exe-tiedoston sillä hetkellä käynnissä. Kiertokeino estoon on nimetä DS4Windows.exe uudelleen, jotta pelin tarkistus epäonnistuu. Kun määrität mukautetun exe-nimen tässä, DS4Updater voi päivittää mukautetun DS4Windows-kopion automaattisesti haluttuun tiedostonimeen. Muista jättää laajennus pois.
 
 Esimerkki: Whyme_DS4Windows</value>
-  </data>
-  <data name="XInputChecker" xml:space="preserve">
-    <value>XInputChecker</value>
   </data>
   <data name="Controller5Text" xml:space="preserve">
     <value>Ohjain 5</value>

@@ -326,9 +326,6 @@
   <data name="AutoProfTitleTip" xml:space="preserve">
     <value>Nazwa okna. ^ABC = Dopasuj na początku ciągu (^) | ABC$ = Dopasuj na końcu ciągu ($) | *ABC = Zawiera ciąg (*)</value>
   </data>
-  <data name="GamepadTest" xml:space="preserve">
-    <value>Test kontrolera</value>
-  </data>
   <data name="EnableOutputDataToDS4" xml:space="preserve">
     <value>Włącz dane wyjściowe do DS4</value>
   </data>
@@ -351,9 +348,6 @@ Zmiany zostaną zastosowane przy łączeniu się z kontrolerem.</value>
     <value>Niektóre gry blokują użycie kontrolera, gdy wykryją one działający program DS4Windows.exe lub InputMapper.exe. Obejść to można zmieniając nazwę programu DS4Windows.exe. Podanie tutaj własnej nazwy tego programu pozwala programowi aktualizującemu na automatyczną aktualizację DS4Windows pod zmienioną nazwą. Pamiętaj, aby nie dodawać rozszerzenia.
 
 Przykład: 1_DS4Windows</value>
-  </data>
-  <data name="XInputChecker" xml:space="preserve">
-    <value>XInputChecker</value>
   </data>
   <data name="Controller5Text" xml:space="preserve">
     <value>Kontroler 5</value>

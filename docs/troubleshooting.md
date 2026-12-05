@@ -69,8 +69,12 @@ Plugging the controller into another USB port is a quick way to tell whether thi
 - If several ViGEmBus buses are installed (orange dot), remove the extra ones with
   **Open Device Manager**, as explained in the tooltip. Extra buses can create ghost
   controllers.
-- **Utils → XInputChecker** lists the Xbox controllers Windows sees; **Utils → Control Panel**
-  opens the Windows game controllers panel.
+- **Utils → Controllers seen by games** shows the four Xbox controller slots the way games read
+  them: which one holds the DS4Windows virtual controller (and which controller feeds it), the
+  buttons, sticks and triggers live, and a rumble test that goes back through DS4Windows to the
+  controller. A slot marked "Not from DS4Windows" is a real Xbox controller or another program's
+  virtual one.
+- **Utils → Control Panel** opens the Windows game controllers panel.
 - After a resume from sleep or a driver update, DS4Windows retries starting until ViGEmBus is
   ready. If it gave up, click **Start** again.
 

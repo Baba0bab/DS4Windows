@@ -133,8 +133,16 @@ installed. The colors are explained in [Drivers](installation.md#drivers).
 ### Utils
 
 Shortcuts to the **Profile Folder** and **Program Folder**, the Windows game controllers
-**Control Panel** (`joy.cpl`), an online **Gamepad Test**, **XInputChecker** to list the Xbox
-controllers Windows sees, and the **Changelog**.
+**Control Panel** (`joy.cpl`), **Controllers seen by games**, a link to the **gamepad-tester.com**
+website, and the **Changelog**.
+
+**Controllers seen by games** reads the four Xbox controller slots the same way games do (through
+XInput, the Windows interface for Xbox controllers). For each slot it shows who owns it (a
+DS4Windows virtual controller and the controller that feeds it, or another device), the device
+type and battery, and the buttons, sticks and triggers live, including the Guide button. **Strong
+motor** and **Weak motor** make the slot vibrate for a moment, as a game would: for a DS4Windows
+virtual controller this tests the whole rumble path down to the real controller. There are only
+four slots, so games cannot see a fifth Xbox 360 controller.
 
 ### External OSC Control & Monitoring
 

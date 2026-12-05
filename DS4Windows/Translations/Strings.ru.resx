@@ -327,10 +327,6 @@
   <data name="AutoProfTitleTip" xml:space="preserve">
     <value>Window title. ^ABC = Match at the beginning of string (^) | ABC$ = Match at the end of string ($) | *ABC =Contains a string (*)</value>
   </data>
-  <data name="GamepadTest" xml:space="preserve">
-    <value>Тест геймпада</value>
-    <comment>settings tab&gt;utils</comment>
-  </data>
   <data name="Apply" xml:space="preserve">
     <value>Применить</value>
     <comment>Profiles&gt;Edit&gt;Apply
@@ -402,10 +398,6 @@
     <value>Периодически выводить данные световой панели и вибрации на геймпад DS4. Снимите флажок, если геймпад не поддерживает прием данных.
 Изменения этого параметра вступают в силу во время подключения геймпада.</value>
     <comment>To enter a line break into a string resource value in VisualStudio resource editor press Shift+Enter.</comment>
-  </data>
-  <data name="XInputChecker" xml:space="preserve">
-    <value>Проверка XInput</value>
-    <comment>settings tab&gt;utils</comment>
   </data>
   <data name="HidNinja" xml:space="preserve">
     <value>HidNinja</value>

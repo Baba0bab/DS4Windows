@@ -327,9 +327,6 @@
   <data name="AutoProfTitleTip" xml:space="preserve">
     <value>Fönsternamn. ^ABC = Matcha i början av strängen (^) | ABC$ = Matcha i slutet av strängen ($) | *ABC =Innehåller en sträng (*)</value>
   </data>
-  <data name="GamepadTest" xml:space="preserve">
-    <value>Gamepad Test</value>
-  </data>
   <data name="EnableOutputDataToDS4" xml:space="preserve">
     <value>Aktivera utdata till DS4</value>
   </data>
@@ -351,9 +348,6 @@
     <value>Vissa spel implementerar ett block som gör att DS4-ingång ignoreras om ett spel upptäcker att antingen DS4Windows.exe eller InputMapper.exe körs vid tillfället. En lösning på blocket är att byta namn på DS4Windows.exe så att kontrollen i spelet misslyckas. Genom att ange ett anpassat exe-namn här kan DS4Updater automatiskt uppdatera en anpassad kopia av DS4Windows till önskat filnamn. Se till att utelämna tillägget.
 
 Exempel: whyme_DS4Windows</value>
-  </data>
-  <data name="XInputChecker" xml:space="preserve">
-    <value>XInputKontrollerare</value>
   </data>
   <data name="Controller5Text" xml:space="preserve">
     <value>Kontroll 5</value>

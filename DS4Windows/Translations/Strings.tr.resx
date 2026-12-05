@@ -327,9 +327,6 @@
   <data name="AutoProfTitleTip" xml:space="preserve">
     <value>Pencere başlığı. ^ABC = Dizinin başında eşleşme (^) | ABC$ = Dizinin sonunda eşleşme ($) | *ABC =Dizi içeriyor (*)</value>
   </data>
-  <data name="GamepadTest" xml:space="preserve">
-    <value>Oyun Kumandası Testi</value>
-  </data>
   <data name="EnableOutputDataToDS4" xml:space="preserve">
     <value>DS4 İçin Veri Çıkışını Etkinleştir</value>
   </data>
@@ -351,9 +348,6 @@ Bu seçenekteki değişiklikler denetleyici bağlandığında geçerli olur.</va
     <value>Bazı oyunlar, DS4Windows.exe veya InputMapper.exe'nin çalıştığını algıladıklarında DS4 girdisini yok sayar. DS4Windows.exe'yi yeniden adlandırarak oyunun yaptığı engelleme aşılabilir. Özel bir exe adı belirlemek DS4Updater'ın DS4Windows'un istenen isimli özel bir kopyasını güncellemesini sağlar. Uzantıyı atladığınızdan emin olun.
 
 Örnek: whyme_DS4Windows</value>
-  </data>
-  <data name="XInputChecker" xml:space="preserve">
-    <value>XInput Testi</value>
   </data>
   <data name="Controller5Text" xml:space="preserve">
     <value>Denetleyici 5</value>

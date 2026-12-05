@@ -1,0 +1,238 @@
+<UserControl x:Class="DS4WinWPF.DS4Forms.XInputPadControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:lex="http://wpflocalizeextension.codeplex.com"
+             lex:LocalizeDictionary.DesignCulture=""
+             lex:ResxLocalizationProvider.DefaultAssembly="DS4Windows"
+             lex:ResxLocalizationProvider.DefaultDictionary="Strings"
+             mc:Ignorable="d"
+             d:DesignWidth="420">
+    <UserControl.Resources>
+        <!-- One face button, shoulder or D-pad direction. Lit from code. -->
+        <Style x:Key="PadKey" TargetType="Border">
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Background" Value="{DynamicResource Modern.ControlFill}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Modern.ControlStroke}" />
+            <Setter Property="MinWidth" Value="24" />
+            <Setter Property="Height" Value="24" />
+            <Setter Property="Margin" Value="2" />
+            <Setter Property="SnapsToDevicePixels" Value="True" />
+        </Style>
+        <Style x:Key="PadKeyRound" TargetType="Border" BasedOn="{StaticResource PadKey}">
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="Width" Value="24" />
+        </Style>
+        <Style x:Key="PadKeyText" TargetType="TextBlock">
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="Margin" Value="5,0" />
+            <Setter Property="Foreground" Value="{DynamicResource ForegroundColor}" />
+        </Style>
+        <Style x:Key="ValueText" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="Consolas" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="Foreground" Value="{DynamicResource Modern.SecondaryText}" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+        </Style>
+        <Style x:Key="TriggerTrack" TargetType="Border">
+            <Setter Property="Height" Value="8" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="Background" Value="{DynamicResource Modern.SliderTrack}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <!-- Scaled horizontally from code (RenderTransform set in the constructor) -->
+        <Style x:Key="TriggerFill" TargetType="Border">
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="Background" Value="{DynamicResource AccentColor}" />
+            <Setter Property="RenderTransformOrigin" Value="0,0.5" />
+        </Style>
+    </UserControl.Resources>
+
+    <GroupBox Padding="4,4,4,0">
+        <GroupBox.Header>
+            <StackPanel Orientation="Horizontal">
+                <Ellipse x:Name="statusDot" Width="10" Height="10" VerticalAlignment="Center" Margin="0,0,8,0"
+                         Fill="{DynamicResource Modern.DisabledText}" />
+                <TextBlock x:Name="slotTitle" Text="Slot 1" VerticalAlignment="Center" />
+                <TextBlock x:Name="statusText" Margin="8,0,0,0" VerticalAlignment="Center" FontWeight="Normal"
+                           Foreground="{DynamicResource Modern.SecondaryText}" Text="{lex:Loc XInputTester.NotConnected}" />
+            </StackPanel>
+        </GroupBox.Header>
+
+        <StackPanel>
+            <!-- Who owns the slot, device type and battery -->
+            <TextBlock x:Name="ownerText" TextWrapping="Wrap" Margin="0,0,0,2" Text=" " />
+            <TextBlock x:Name="detailsText" TextWrapping="Wrap" Margin="0,0,0,8" Text=" "
+                       Foreground="{DynamicResource Modern.SecondaryText}" />
+
+            <!-- Live inputs, dimmed while the slot is empty. Kept compact when the card is wide. -->
+            <Grid x:Name="padRoot" Opacity="0.35">
+                <Grid.ColumnDefinitions>
+                    <!-- Capped star column: the space past 440 stays empty on the right -->
+                    <ColumnDefinition Width="*" MaxWidth="440" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <!-- Triggers and shoulders -->
+                <Grid Grid.Row="0" Margin="0,0,0,4">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="16" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="LT" FontSize="11" VerticalAlignment="Center" Margin="0,0,6,0" />
+                    <Grid Grid.Column="1" VerticalAlignment="Center">
+                        <Border Style="{StaticResource TriggerTrack}" />
+                        <Border x:Name="ltFill" Style="{StaticResource TriggerFill}" Height="8" />
+                    </Grid>
+                    <TextBlock Grid.Column="2" x:Name="ltValue" Style="{StaticResource ValueText}" Text="  0" Width="24" Margin="6,0,0,0" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="4" Text="RT" FontSize="11" VerticalAlignment="Center" Margin="0,0,6,0" />
+                    <Grid Grid.Column="5" VerticalAlignment="Center">
+                        <Border Style="{StaticResource TriggerTrack}" />
+                        <Border x:Name="rtFill" Style="{StaticResource TriggerFill}" Height="8" />
+                    </Grid>
+                    <TextBlock Grid.Column="6" x:Name="rtValue" Style="{StaticResource ValueText}" Text="  0" Width="24" Margin="6,0,0,0" VerticalAlignment="Center" />
+                </Grid>
+
+                <Grid Grid.Row="1" Margin="0,0,0,6">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Border Grid.Column="0" x:Name="lbKey" Style="{StaticResource PadKey}" Width="48">
+                        <TextBlock Text="LB" Style="{StaticResource PadKeyText}" />
+                    </Border>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal">
+                        <Border x:Name="backKey" Style="{StaticResource PadKey}">
+                            <TextBlock Text="Back" Style="{StaticResource PadKeyText}" />
+                        </Border>
+                        <Border x:Name="guideKey" Style="{StaticResource PadKey}">
+                            <TextBlock Text="Guide" Style="{StaticResource PadKeyText}" />
+                        </Border>
+                        <Border x:Name="startKey" Style="{StaticResource PadKey}">
+                            <TextBlock Text="Start" Style="{StaticResource PadKeyText}" />
+                        </Border>
+                    </StackPanel>
+                    <Border Grid.Column="4" x:Name="rbKey" Style="{StaticResource PadKey}" Width="48">
+                        <TextBlock Text="RB" Style="{StaticResource PadKeyText}" />
+                    </Border>
+                </Grid>
+
+                <!-- Sticks, D-pad and face buttons -->
+                <Grid Grid.Row="2">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0">
+                        <Canvas x:Name="leftStickCanvas" Width="64" Height="64" HorizontalAlignment="Center">
+                            <Ellipse x:Name="leftStickRing" Width="64" Height="64" StrokeThickness="1.5"
+                                     Stroke="{DynamicResource Modern.ControlStroke}" Fill="{DynamicResource Modern.ControlFill}" />
+                            <Line X1="32" Y1="4" X2="32" Y2="60" StrokeThickness="1" Stroke="{DynamicResource Modern.Divider}" />
+                            <Line X1="4" Y1="32" X2="60" Y2="32" StrokeThickness="1" Stroke="{DynamicResource Modern.Divider}" />
+                            <Ellipse x:Name="leftStickDot" Width="14" Height="14" Canvas.Left="25" Canvas.Top="25"
+                                     Fill="{DynamicResource AccentColor}" />
+                        </Canvas>
+                        <TextBlock x:Name="leftStickValue" Style="{StaticResource ValueText}" Margin="0,4,0,0" Text="L3" />
+                    </StackPanel>
+
+                    <!-- D-pad -->
+                    <Grid Grid.Column="2" VerticalAlignment="Top">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Border Grid.Row="0" Grid.Column="1" x:Name="upKey" Style="{StaticResource PadKey}" Width="24">
+                            <TextBlock Text="▲" Style="{StaticResource PadKeyText}" Margin="0" FontSize="9" />
+                        </Border>
+                        <Border Grid.Row="1" Grid.Column="0" x:Name="leftKey" Style="{StaticResource PadKey}" Width="24">
+                            <TextBlock Text="◀" Style="{StaticResource PadKeyText}" Margin="0" FontSize="9" />
+                        </Border>
+                        <Border Grid.Row="1" Grid.Column="2" x:Name="rightKey" Style="{StaticResource PadKey}" Width="24">
+                            <TextBlock Text="▶" Style="{StaticResource PadKeyText}" Margin="0" FontSize="9" />
+                        </Border>
+                        <Border Grid.Row="2" Grid.Column="1" x:Name="downKey" Style="{StaticResource PadKey}" Width="24">
+                            <TextBlock Text="▼" Style="{StaticResource PadKeyText}" Margin="0" FontSize="9" />
+                        </Border>
+                    </Grid>
+
+                    <!-- Face buttons, Xbox layout -->
+                    <Grid Grid.Column="4" VerticalAlignment="Top">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Border Grid.Row="0" Grid.Column="1" x:Name="yKey" Style="{StaticResource PadKeyRound}">
+                            <TextBlock Text="Y" Style="{StaticResource PadKeyText}" Margin="0" />
+                        </Border>
+                        <Border Grid.Row="1" Grid.Column="0" x:Name="xKey" Style="{StaticResource PadKeyRound}">
+                            <TextBlock Text="X" Style="{StaticResource PadKeyText}" Margin="0" />
+                        </Border>
+                        <Border Grid.Row="1" Grid.Column="2" x:Name="bKey" Style="{StaticResource PadKeyRound}">
+                            <TextBlock Text="B" Style="{StaticResource PadKeyText}" Margin="0" />
+                        </Border>
+                        <Border Grid.Row="2" Grid.Column="1" x:Name="aKey" Style="{StaticResource PadKeyRound}">
+                            <TextBlock Text="A" Style="{StaticResource PadKeyText}" Margin="0" />
+                        </Border>
+                    </Grid>
+
+                    <StackPanel Grid.Column="6">
+                        <Canvas x:Name="rightStickCanvas" Width="64" Height="64" HorizontalAlignment="Center">
+                            <Ellipse x:Name="rightStickRing" Width="64" Height="64" StrokeThickness="1.5"
+                                     Stroke="{DynamicResource Modern.ControlStroke}" Fill="{DynamicResource Modern.ControlFill}" />
+                            <Line X1="32" Y1="4" X2="32" Y2="60" StrokeThickness="1" Stroke="{DynamicResource Modern.Divider}" />
+                            <Line X1="4" Y1="32" X2="60" Y2="32" StrokeThickness="1" Stroke="{DynamicResource Modern.Divider}" />
+                            <Ellipse x:Name="rightStickDot" Width="14" Height="14" Canvas.Left="25" Canvas.Top="25"
+                                     Fill="{DynamicResource AccentColor}" />
+                        </Canvas>
+                        <TextBlock x:Name="rightStickValue" Style="{StaticResource ValueText}" Margin="0,4,0,0" Text="R3" />
+                    </StackPanel>
+                </Grid>
+            </Grid>
+
+            <!-- Rumble test -->
+            <StackPanel Orientation="Horizontal" Margin="0,10,0,8">
+                <TextBlock Text="{lex:Loc XInputTester.Rumble}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                <Button x:Name="strongRumbleBtn" Content="{lex:Loc XInputTester.RumbleStrong}" Padding="10,3"
+                        Margin="0,0,6,0" IsEnabled="False" Click="StrongRumbleBtn_Click"
+                        ToolTip="{lex:Loc XInputTester.RumbleTip}" ToolTipService.ShowOnDisabled="True" />
+                <Button x:Name="weakRumbleBtn" Content="{lex:Loc XInputTester.RumbleWeak}" Padding="10,3"
+                        IsEnabled="False" Click="WeakRumbleBtn_Click"
+                        ToolTip="{lex:Loc XInputTester.RumbleTip}" ToolTipService.ShowOnDisabled="True" />
+            </StackPanel>
+        </StackPanel>
+    </GroupBox>
+</UserControl>
