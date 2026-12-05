@@ -94,7 +94,7 @@ To publish a version on GitHub, follow [Releasing](releasing.md).
 |---|---|
 | `DS4Windows/` | The WPF application (`DS4WinWPF.csproj`) |
 | `DS4Windows/DS4Control/` | The service: mapping, virtual output devices, settings (`ScpUtil.cs`), updater, driver status |
-| `DS4Windows/DS4Library/` | Controller discovery and the input devices: DualShock 4, DualSense, Switch Pro, Joy-Con, DualShock 3 |
+| `DS4Windows/DS4Library/` | Controller discovery and the input devices: DualShock 4, DualSense, Switch Pro, Joy-Con, DualShock 3, GameCube adapter |
 | `DS4Windows/HidLibrary/` | Low-level HID access |
 | `DS4Windows/DS4Forms/` | Windows, controls and view models (XAML) |
 | `DS4Windows/Translations/` | Interface strings: `Strings.resx` (English) and `Strings.<culture>.resx` |

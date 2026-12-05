@@ -69,6 +69,13 @@
                                 </StackPanel>
                             </Border>
 
+                            <Border BorderThickness="0" CornerRadius="10" BorderBrush="{DynamicResource BorderColor}" Margin="0,16,0,0">
+                                <StackPanel Orientation="Vertical">
+                                    <CheckBox Name="gameCubeSupportEnableCkb" IsChecked="{Binding EnableGameCube}" Content="{lex:Loc FirstLaunch.GameCubeEnableCkbLabel}" FontWeight="Bold" />
+                                    <TextBlock Text="{lex:Loc FirstLaunch.GameCubeEnableText}" Margin="0,8,0,0" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Border>
+
                         </StackPanel>
                     </ScrollViewer>
                 </StackPanel>

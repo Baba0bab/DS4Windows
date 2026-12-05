@@ -910,7 +910,11 @@ namespace DS4WinWPF.DS4Control.DTOXml
                 DS3SupportSettings = new DS3SupportSettings()
                 {
                     Enabled = source.deviceOptions.DS3DeviceOpts.Enabled,
-                }
+                },
+                GameCubeSupportSettings = new GameCubeSupportSettings()
+                {
+                    Enabled = source.deviceOptions.GameCubeDeviceOpts.Enabled,
+                },
             };
 
             LightbarDS4WinInfo[] tempLightArray = new LightbarDS4WinInfo[]
@@ -1001,6 +1005,7 @@ namespace DS4WinWPF.DS4Control.DTOXml
             destination.deviceOptions.JoyConDeviceOpts.LinkedMode = DeviceOptions.JoyConSupportSettings.LinkMode;
             destination.deviceOptions.JoyConDeviceOpts.JoinGyroProv = DeviceOptions.JoyConSupportSettings.JoinedGyroProvider;
             destination.deviceOptions.DS3DeviceOpts.Enabled = DeviceOptions.DS3SupportSettings.Enabled;
+            destination.deviceOptions.GameCubeDeviceOpts.Enabled = DeviceOptions.GameCubeSupportSettings.Enabled;
 
             LightbarDS4WinInfo[] tempLightArray = new LightbarDS4WinInfo[]
             {
@@ -1074,6 +1079,11 @@ namespace DS4WinWPF.DS4Control.DTOXml
         {
             get; set;
         } = new DS3SupportSettings();
+
+        public GameCubeSupportSettings GameCubeSupportSettings
+        {
+            get; set;
+        } = new GameCubeSupportSettings();
     }
 
     public abstract class BaseInputDeviceSettingsGroup
@@ -1111,6 +1121,14 @@ namespace DS4WinWPF.DS4Control.DTOXml
         public DS3SupportSettings() : base()
         {
             Enabled = DS3DeviceOptions.DEFAULT_ENABLE;
+        }
+    }
+
+    public class GameCubeSupportSettings : BaseInputDeviceSettingsGroup
+    {
+        public GameCubeSupportSettings() : base()
+        {
+            Enabled = GameCubeDeviceOptions.DEFAULT_ENABLE;
         }
     }
 

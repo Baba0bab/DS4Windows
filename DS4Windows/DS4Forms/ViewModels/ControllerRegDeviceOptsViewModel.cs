@@ -44,8 +44,11 @@ namespace DS4WinWPF.DS4Forms.ViewModels
 
         public bool EnableDS3 { get => serviceDeviceOpts.DS3DeviceOpts.Enabled; }
 
+        public bool EnableGameCube { get => serviceDeviceOpts.GameCubeDeviceOpts.Enabled; }
+
         public DS4DeviceOptions DS4DeviceOpts { get => serviceDeviceOpts.DS4DeviceOpts; }
         public DS3DeviceOptions DS3DeviceOpts { get => serviceDeviceOpts.DS3DeviceOpts; }
+        public GameCubeDeviceOptions GameCubeDeviceOpts { get => serviceDeviceOpts.GameCubeDeviceOpts; }
         public DualSenseDeviceOptions DSDeviceOpts { get => serviceDeviceOpts.DualSenseOpts; }
         public SwitchProDeviceOptions SwitchProDeviceOpts { get => serviceDeviceOpts.SwitchProDeviceOpts; }
         public JoyConDeviceOptions JoyConDeviceOpts { get => serviceDeviceOpts.JoyConDeviceOpts; }
@@ -156,6 +159,11 @@ namespace DS4WinWPF.DS4Forms.ViewModels
         {
             ControllerOptionsStore currentStore =
                 controllerOptionsStores[controllerSelectedIndex];
+            if (currentStore == null)
+            {
+                // DS3 and GameCube controllers have no options of their own
+                return 0;
+            }
 
             int result = 0;
             switch (currentStore.DeviceType)
@@ -189,6 +197,11 @@ namespace DS4WinWPF.DS4Forms.ViewModels
         {
             ControllerOptionsStore currentStore =
                 controllerOptionsStores[controllerSelectedIndex];
+            dataContextObject = null;
+            if (currentStore == null)
+            {
+                return;
+            }
 
             switch (currentStore.DeviceType)
             {

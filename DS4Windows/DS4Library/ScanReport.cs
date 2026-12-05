@@ -52,5 +52,7 @@ namespace DS4Windows
         public readonly List<OpenFailure> AccessDenied = new List<OpenFailure>();
         // Paths that were examined and deliberately not used. Never retried
         public readonly HashSet<string> IgnoredPaths = new HashSet<string>();
+        // Ports of a GameCube adapter with no controller in them. Polled for a controller
+        public readonly List<string> EmptyGameCubePorts = new List<string>();
     }
 }

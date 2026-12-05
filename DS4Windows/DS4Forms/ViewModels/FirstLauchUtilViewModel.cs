@@ -59,6 +59,12 @@ namespace DS4WinWPF.DS4Forms.ViewModels
             set => serviceDeviceOpts.DS3DeviceOpts.Enabled = value;
         }
 
+        public bool EnableGameCube
+        {
+            get => serviceDeviceOpts.GameCubeDeviceOpts.Enabled;
+            set => serviceDeviceOpts.GameCubeDeviceOpts.Enabled = value;
+        }
+
         public FirstLauchUtilViewModel(ControlServiceDeviceOptions serviceDeviceOpts)
         {
             this.serviceDeviceOpts = serviceDeviceOpts;

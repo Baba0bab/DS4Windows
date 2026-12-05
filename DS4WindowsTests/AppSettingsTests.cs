@@ -110,6 +110,9 @@ namespace DS4WindowsTests
     <DS3SupportSettings>
       <Enabled>False</Enabled>
     </DS3SupportSettings>
+    <GameCubeSupportSettings>
+      <Enabled>False</Enabled>
+    </GameCubeSupportSettings>
   </DeviceOptions>
   <CustomLed1>False:0,0,255</CustomLed1>
   <CustomLed2>False:0,0,255</CustomLed2>

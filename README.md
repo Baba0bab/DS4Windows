@@ -87,7 +87,7 @@ Every change is listed, version by version, in the [changelog](DS4Windows/Change
 | Family | Controllers |
 |---|---|
 | Sony | DualShock 4 (v1 and v2), DualSense, DualSense Edge, Sony Wireless Adapter, DualShock 3 through [DsHidMini](https://github.com/nefarius/DsHidMini) |
-| Nintendo | Switch Pro Controller, Joy-Con (single, pair or charging grip) |
+| Nintendo | Switch Pro Controller, Joy-Con (single, pair or charging grip), GameCube controllers through a GameCube adapter in PC mode (Mayflash and compatible) |
 | Third party | Many licensed PS4 controllers (Razer, Nacon, Hori, Scuf, Astro, PowerA…) |
 
 First-party hardware is strongly recommended: clones often report themselves wrongly and

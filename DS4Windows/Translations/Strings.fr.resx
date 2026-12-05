@@ -738,6 +738,15 @@ Désactivé:
   <data name="ControllerSupportDS3" xml:space="preserve">
     <value>Support manette DS3</value>
   </data>
+  <data name="ControllerSupportGameCube" xml:space="preserve">
+    <value>Support adaptateur GameCube</value>
+  </data>
+  <data name="FirstLaunch.GameCubeEnableCkbLabel" xml:space="preserve">
+    <value>Support adaptateur GameCube</value>
+  </data>
+  <data name="FirstLaunch.GameCubeEnableText" xml:space="preserve">
+    <value>Support des manettes GameCube branchées sur un adaptateur GameCube en mode PC (Mayflash et adaptateurs compatibles). La vibration a besoin des deux câbles USB de l'adaptateur.</value>
+  </data>
   <data name="UpdaterWin.Downloading" xml:space="preserve">
     <value>Téléchargement de la mise à jour… {0}</value>
   </data>

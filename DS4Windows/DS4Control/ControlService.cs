@@ -99,6 +99,12 @@ namespace DS4Windows
         private DateTime watchdogNextScanUtc = DateTime.MinValue;
         private string watchdogLastError = string.Empty;
 
+        // Plugging a controller in a GameCube adapter port sends no device change
+        // event. Empty ports are checked this often
+        private const int GAMECUBE_PORT_INTERVAL_MS = 1000;
+        private System.Threading.Timer gameCubePortTimer;
+        private int gameCubePortBusy;
+
         // Retries starting the service when ViGEmBus is missing or not ready
         // yet (Windows startup, resume from sleep, driver being updated)
         private const int VIGEM_RETRY_MAX_ATTEMPTS = 20;
@@ -612,6 +618,9 @@ namespace DS4Windows
                     break;
                 case InputDevices.InputDeviceType.DS3:
                     result = deviceOptions.DS3DeviceOpts.Enabled;
+                    break;
+                case InputDevices.InputDeviceType.GameCube:
+                    result = deviceOptions.GameCubeDeviceOpts.Enabled;
                     break;
                 default:
                     break;
@@ -2029,12 +2038,18 @@ namespace DS4Windows
             watchdogFutileScans = 0;
             watchdogNextScanUtc = DateTime.MinValue;
             watchdogTimer = new System.Threading.Timer(WatchdogTick, null, WATCHDOG_INTERVAL_MS, WATCHDOG_INTERVAL_MS);
+            gameCubePortTimer = new System.Threading.Timer(GameCubePortTick, null,
+                GAMECUBE_PORT_INTERVAL_MS, GAMECUBE_PORT_INTERVAL_MS);
         }
 
         private void StopWatchdog()
         {
             System.Threading.Timer timer = watchdogTimer;
             watchdogTimer = null;
+            timer?.Dispose();
+
+            timer = gameCubePortTimer;
+            gameCubePortTimer = null;
             timer?.Dispose();
         }
 
@@ -2108,6 +2123,42 @@ namespace DS4Windows
             finally
             {
                 Interlocked.Exchange(ref watchdogBusy, 0);
+            }
+        }
+
+        /// <summary>
+        /// Adds a controller plugged in a port of a GameCube adapter that was empty
+        /// </summary>
+        private void GameCubePortTick(object state)
+        {
+            if (Interlocked.Exchange(ref gameCubePortBusy, 1) == 1)
+            {
+                return;
+            }
+
+            try
+            {
+                if (!running || !Global.runHotPlug || inServiceTask || suspending)
+                {
+                    return;
+                }
+
+                if (DS4Devices.CheckEmptyGameCubePorts())
+                {
+                    HotPlug();
+                }
+            }
+            catch (Exception ex)
+            {
+                if (ex.Message != watchdogLastError)
+                {
+                    watchdogLastError = ex.Message;
+                    LogDebug($"GameCube adapter check failed: {ex.Message}", true);
+                }
+            }
+            finally
+            {
+                Interlocked.Exchange(ref gameCubePortBusy, 0);
             }
         }
 

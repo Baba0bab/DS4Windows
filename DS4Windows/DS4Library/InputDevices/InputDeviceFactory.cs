@@ -32,7 +32,8 @@ namespace DS4Windows.InputDevices
         JoyConR,
         JoyConGrip,
         DualSense,
-        DS3
+        DS3,
+        GameCube
     }
 
     public abstract class InputDeviceFactory
@@ -60,6 +61,9 @@ namespace DS4Windows.InputDevices
                     break;
                 case InputDeviceType.DS3:
                     temp = new DS3Device(hidDevice, disName, featureSet);
+                    break;
+                case InputDeviceType.GameCube:
+                    temp = new GameCubeAdapterDevice(hidDevice, disName, featureSet);
                     break;
             }
 

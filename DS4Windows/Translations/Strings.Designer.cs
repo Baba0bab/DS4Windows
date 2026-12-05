@@ -808,6 +808,15 @@ namespace DS4WinWPF.Translations {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to GameCube Adapter Support.
+        /// </summary>
+        public static string ControllerSupportGameCube {
+            get {
+                return ResourceManager.GetString("ControllerSupportGameCube", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to DS4 Controller Support.
         /// </summary>
         public static string ControllerSupportDS4 {
@@ -1668,6 +1677,24 @@ namespace DS4WinWPF.Translations {
         public static string FirstLaunch_DS3EnableText {
             get {
                 return ResourceManager.GetString("FirstLaunch.DS3EnableText", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to GameCube Adapter Support.
+        /// </summary>
+        public static string FirstLaunch_GameCubeEnableCkbLabel {
+            get {
+                return ResourceManager.GetString("FirstLaunch.GameCubeEnableCkbLabel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Support for GameCube controllers plugged in a GameCube adapter in PC mode (Mayflash and compatible adapters). Rumble needs both USB cables of the adapter.
+        /// </summary>
+        public static string FirstLaunch_GameCubeEnableText {
+            get {
+                return ResourceManager.GetString("FirstLaunch.GameCubeEnableText", resourceCulture);
             }
         }
         

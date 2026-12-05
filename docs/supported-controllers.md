@@ -7,6 +7,7 @@ work at all.
 
 - [Sony](#sony)
 - [Nintendo](#nintendo)
+- [GameCube controllers](#gamecube-controllers)
 - [Third-party PS4 controllers](#third-party-ps4-controllers)
 - [Connection methods](#connection-methods)
 - [Device Options](#device-options)
@@ -33,6 +34,31 @@ work at all.
 | Joy-Con charging grip | `057E:200E` | USB |
 
 How a pair of Joy-Con is combined is set in **Settings → Device Options**.
+
+## GameCube controllers
+
+GameCube controllers work through a **GameCube controller adapter in PC mode**: Mayflash
+adapters and the compatible models that report `0079:1846`. Each port of the adapter is a
+separate controller in DS4Windows, named *GameCube Adapter (port N)*.
+
+| Adapter | VID:PID | Notes |
+|---|---|---|
+| GameCube adapter, PC mode | `0079:1846` | Set the adapter's switch to **PC**. Support is off by default: turn on **GameCube Adapter Support** in **Device Options** |
+
+- **Ports**: empty ports are ignored. A controller plugged in a port shows up after about a second,
+  and disappears when it is unplugged.
+- **Buttons**: A, B, X and Y keep their meaning (A on Xbox A, B on Xbox B…), Z is the right
+  shoulder button (RB), Start is Start. L and R are analog triggers; their click at the end of
+  the travel counts as fully pressed. There is no left shoulder button, Back or Guide: map one
+  in the profile if a game needs it.
+- **Sticks**: the rest position is taken when the controller is found, so do not touch the sticks
+  and triggers while plugging it in. Hold **X + Y + Start** for 3 seconds to take the current
+  position as the rest position again, as on a GameCube.
+- **Rumble** needs both USB cables of the adapter: the second one powers the motors.
+- Games also see the adapter itself as a DirectInput controller. To avoid double input, hide it
+  with HidHide, like any other controller.
+- The Wii U / Switch mode of these adapters (`057E:0337`) is not supported: it needs a WinUSB
+  driver and is not a HID device.
 
 ## Third-party PS4 controllers
 

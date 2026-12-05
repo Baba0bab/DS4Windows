@@ -157,6 +157,9 @@ namespace DS4Windows
         // Result of the last scan. Interfaces that were examined and deliberately not used
         // (virtual device, disabled type, not a gamepad) are not worth rescanning
         private static HashSet<string> ignoredPaths = new HashSet<string>();
+        // Ports of a GameCube adapter with no controller plugged in. Plugging a controller
+        // in a port sends no device change event, so these are polled instead
+        private static HashSet<string> emptyGameCubePorts = new HashSet<string>();
         // Summary line of the last scan that was logged
         private static string lastScanSummary = null;
         public static event RequestElevationDelegate RequestElevation;
@@ -221,6 +224,7 @@ namespace DS4Windows
             new VidPidInfo(0x044F, 0xD00E, "Thrustmaster eSwap Pro", InputDeviceType.DS4, VidPidFeatureSet.NoGyroCalib | VidPidFeatureSet.NoBatteryReading), // Thrustmaster eSwap Pro (wired only. No lightbar or gyro)
             new VidPidInfo(0x054C, 0x0268, "DualShock 3 (SXS)", InputDeviceType.DS3, VidPidFeatureSet.DefaultDS4, checkConnection: DS3Device.DetermineConnectionType), // Sony DualShock 3 using DsHidMini driver (SXS) or Sony Sixaxis driver
             new VidPidInfo(0x0C12, 0x0E15, "Playmax Wired Controller (PS4)", InputDeviceType.DS4, VidPidFeatureSet.NoBatteryReading | VidPidFeatureSet.NoGyroCalib), // Generic PS4 Controller by Playmax (brand primarily in New Zealand). Standard Wired PS4 controller, no Gyro, no Lightbar, no Battery. There is a newer model but I'm not sure if it uses a different Vid or Pid yet.
+            new VidPidInfo(GameCubeAdapterDevice.VENDOR_ID, GameCubeAdapterDevice.PRODUCT_ID, "GameCube Adapter", InputDeviceType.GameCube, VidPidFeatureSet.DefaultDS4, checkConnection: _ => ConnectionType.USB), // GameCube controller adapter in PC mode (Mayflash and compatible). One HID collection per port
         };
 
 
@@ -357,6 +361,7 @@ namespace DS4Windows
             }
 
             ignoredPaths = report.IgnoredPaths;
+            emptyGameCubePorts = new HashSet<string>(report.EmptyGameCubePorts);
         }
 
         private static ConnectionType GetConnectionTypeOrDefault(HidDevice device)
@@ -448,6 +453,8 @@ namespace DS4Windows
                 detail.Append($", {report.SkippedVirtual} skipped as virtual device(s)");
             if (report.SkippedDuplicate > 0)
                 detail.Append($", {report.SkippedDuplicate} skipped because the same controller is already connected another way");
+            if (report.EmptyGameCubePorts.Count > 0)
+                detail.Append($", {report.EmptyGameCubePorts.Count} empty GameCube adapter port(s)");
             if (report.AccessDenied.Count > 0)
                 detail.Append($", {report.AccessDenied.Count} refused by Windows (access denied)");
             if (failures.Count > 0)
@@ -559,6 +566,15 @@ namespace DS4Windows
                 }
             }
 
+            if (hDevice.IsOpen && metainfo.inputDevType == InputDeviceType.GameCube &&
+                !GameCubeAdapterDevice.PortHasController(hDevice))
+            {
+                // Nothing plugged in this port of the adapter. Watched by CheckEmptyGameCubePorts
+                report.EmptyGameCubePorts.Add(hDevice.DevicePath);
+                report.IgnoredPaths.Add(hDevice.DevicePath);
+                return false;
+            }
+
             if (hDevice.IsOpen)
             {
                 //string serial = hDevice.ReadSerial();
@@ -569,7 +585,8 @@ namespace DS4Windows
                 }
                 else if (metainfo.inputDevType == InputDeviceType.DS4 &&
                     metainfo.checkConnection(hDevice) == ConnectionType.SONYWA ||
-                    metainfo.inputDevType == InputDeviceType.DS3)
+                    metainfo.inputDevType == InputDeviceType.DS3 ||
+                    metainfo.inputDevType == InputDeviceType.GameCube)
                 {
                     serial = hDevice.GenerateFakeHwSerial();
                 }
@@ -697,6 +714,7 @@ namespace DS4Windows
                 DisabledDevices.Clear();
                 serialDevices.Clear();
                 ignoredPaths = new HashSet<string>();
+                emptyGameCubePorts = new HashSet<string>();
                 lastScanSummary = null;
             }
         }
@@ -726,7 +744,76 @@ namespace DS4Windows
                 deviceSerials.Remove(device.MacAddress);
                 serialDevices.Remove(device.MacAddress);
                 //purgeHiddenExclusiveDevices();
+
+                if (device is GameCubeAdapterDevice gcDevice && gcDevice.PortEmptied)
+                {
+                    // The adapter is still there. Watch the port until a controller
+                    // is plugged in again instead of rescanning every device
+                    ignoredPaths.Add(device.HidDevice.DevicePath);
+                    emptyGameCubePorts.Add(device.HidDevice.DevicePath);
+                }
             }
+        }
+
+        /// <summary>
+        /// Look for a controller plugged in a port of a GameCube adapter that was empty
+        /// at the last scan. Cheap when there is no adapter
+        /// </summary>
+        /// <returns>True when a scan should run to add the controller</returns>
+        public static bool CheckEmptyGameCubePorts()
+        {
+            List<string> ports;
+            lock (Devices)
+            {
+                if (emptyGameCubePorts.Count == 0)
+                {
+                    return false;
+                }
+
+                ports = emptyGameCubePorts.ToList();
+            }
+
+            bool found = false;
+            foreach (string path in ports)
+            {
+                bool gone = false;
+                try
+                {
+                    using HidDevice port = new HidDevice(path);
+                    if (port.EnumerationOpenFailed)
+                    {
+                        gone = true;
+                    }
+                    else
+                    {
+                        // Shared: never take the port away from a game while probing
+                        port.OpenDevice(false);
+                        if (!port.IsOpen)
+                        {
+                            gone = true;
+                        }
+                        else if (GameCubeAdapterDevice.PortHasController(port))
+                        {
+                            found = true;
+                        }
+                    }
+                }
+                catch (Exception)
+                {
+                    gone = true;
+                }
+
+                if (gone)
+                {
+                    // Adapter unplugged. A device change scan follows anyway
+                    lock (Devices)
+                    {
+                        emptyGameCubePorts.Remove(path);
+                    }
+                }
+            }
+
+            return found;
         }
 
         public static void UpdateSerial(object sender, EventArgs e)
