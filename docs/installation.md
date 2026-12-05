@@ -57,7 +57,7 @@ For scripted deployments the installer accepts the standard
 for example:
 
 ```powershell
-.\DS4Windows_4.2.2_x64_Setup.exe /VERYSILENT /CURRENTUSER
+.\DS4Windows_4.2.3_x64_Setup.exe /VERYSILENT /CURRENTUSER
 ```
 
 A silent install does not start DS4Windows or the driver setup afterwards.
@@ -93,7 +93,7 @@ Each release contains `SHA256SUMS.txt` with the SHA-256 checksum of the installe
 To check a file in PowerShell:
 
 ```powershell
-Get-FileHash .\DS4Windows_4.2.2_x64_Setup.exe -Algorithm SHA256
+Get-FileHash .\DS4Windows_4.2.3_x64_Setup.exe -Algorithm SHA256
 ```
 
 Compare the result (case does not matter) with the matching line of `SHA256SUMS.txt`. In Git

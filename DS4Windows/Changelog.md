@@ -1,3 +1,15 @@
+## Version 4.2.3
+
+**Controllers seen by games**
+* New window in the Utils section of the Settings tab. It replaces the XInputChecker link, which pointed to a program DS4Windows does not ship and did nothing
+* It shows the four Xbox controller slots the way games read them, and tells which one is the DS4Windows virtual controller and which controller feeds it, or that the slot belongs to another device (a real Xbox controller or another program's virtual controller)
+* Buttons (Guide included), D-pad, triggers and sticks are shown live, with the device type and the battery level of wireless controllers
+* Strong motor and Weak motor buttons make the slot vibrate for a moment, as a game would. For a DS4Windows virtual controller this tests the rumble all the way to your controller
+* The window explains when DS4Windows is stopped or has no virtual Xbox 360 controller plugged in, and warns when a virtual controller is past the 4th slot, where games cannot see it
+
+**Utils**
+* The online test link is now named gamepad-tester.com, so it is clear that it opens a website, and it comes after Controllers seen by games
+
 ## Version 4.2.2
 
 **Profiles**
