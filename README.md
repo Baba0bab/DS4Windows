@@ -13,22 +13,55 @@ touchpad, lightbar and rumble support.
 
 This repository is a **maintained continuation** of
 [schmaldeo/DS4Windows](https://github.com/schmaldeo/DS4Windows), which stopped at version
-3.9.9. Starting with 4.0.0 it runs on .NET 10, has a modernized interface, installs and
-updates itself through a real setup program, and fixes many controller connection and
-detection problems. See [What's different in this fork](#whats-different-in-this-fork).
+3.9.9. Its goal is simple: fix the connection problems and crashes the last official version
+left behind, while keeping DS4Windows just as familiar, with your profiles and settings carried
+over. See [Why this fork](#why-this-fork).
 
 ## Contents
 
+- [Why this fork](#why-this-fork)
 - [Features](#features)
 - [Supported controllers](#supported-controllers)
 - [Quick start](#quick-start)
 - [Requirements](#requirements)
 - [Documentation](#documentation)
-- [What's different in this fork](#whats-different-in-this-fork)
 - [Building from source](#building-from-source)
 - [Contributing and reporting bugs](#contributing-and-reporting-bugs)
 - [Credits](#credits)
 - [License](#license)
+
+## Why this fork
+
+DS4Windows 3.9.9 was the last official release: its author stopped the project with
+connection and stability problems still open. This fork exists to fix them, not to reinvent
+DS4Windows. It has two goals.
+
+### 1. A controller that connects every time, and an app that does not crash
+
+- **Reliable connection and detection.** Controllers are no longer left locked or disabled in
+  Windows after exclusive mode, device handles are released properly, and one faulty device no
+  longer stops the whole scan. Controllers that Windows lists but cannot use are repaired, and
+  DS4Windows rescans on its own and waits for ViGEmBus after sleep instead of giving up. The
+  Settings tab shows the state of the ViGEmBus and HidHide drivers, and what to do when one is
+  missing or outdated.
+- **Stability.** Many crashes are fixed across the profiles, the profile editor, special
+  actions, Auto Profiles, startup and shutdown, and when another program locks a settings file.
+  When something goes wrong, the error is written to the log instead of closing the app.
+- **Kept up to date.** DS4Windows now runs on .NET 10 (the .NET 8 runtime used by 3.9.9
+  reached end of support on 2026-11-10), with updated dependencies, and the setup program keeps
+  it up to date for you, checking each download against its SHA-256 checksum.
+
+### 2. A switch that does not leave you lost
+
+- **The interface you know.** Windows, tabs and options are the same as before, with the same
+  layout. Only the look is refreshed, with Windows 11 style light and dark themes; the Settings
+  tab groups its options in sections, and tooltips explain the less obvious ones.
+- **Your profiles and settings carry over.** DS4Windows 4.x reads the profiles, Auto Profiles,
+  special actions and settings of 3.x as they are. If they are in `%APPDATA%\DS4Windows`, the
+  usual place, there is nothing to do; a portable copy only needs its files copied over. See
+  [Moving from another DS4Windows version](docs/installation.md#moving-from-another-ds4windows-version).
+
+Every change is listed, version by version, in the [changelog](DS4Windows/Changelog.md).
 
 ## Features
 
@@ -109,24 +142,6 @@ Each release contains:
 
 The [documentation index](docs/README.md) lists every page, including the developer notes.
 The full history of changes is in the [changelog](DS4Windows/Changelog.md).
-
-## What's different in this fork
-
-Highlights since the upstream 3.9.9 release:
-
-- **.NET 10**: the .NET 8 runtime used by 3.9.9 reached end of support on 2026-11-10.
-  Dependencies are updated too.
-- **Setup program and automatic updates**: the installer keeps your profiles, and accepting an
-  update downloads it, checks its SHA-256 checksum and installs it silently.
-- **More reliable controller detection**: no more leaked device handles or controllers left
-  disabled after exclusive mode, automatic repair of controllers that Windows lists but cannot
-  use, automatic rescan, retry when ViGEmBus is not ready after sleep.
-- **Driver status in Settings**: ViGEmBus and HidHide state at a glance, with what to do to fix it.
-- **Modernized interface**: Windows 11 style light and dark themes, a reorganized Settings tab
-  and tooltips explaining the options.
-- **Many crash fixes** in profiles, the profile editor, special actions and Auto Profiles.
-
-Details for each version are in the [changelog](DS4Windows/Changelog.md).
 
 ## Building from source
 
