@@ -781,18 +781,26 @@ namespace DS4Windows
 
         private void TimeoutTestThread()
         {
-            while (!timeoutExecuted)
+            // Background thread: an exception escaping from here would end the application
+            try
             {
-                if (timeoutEvent)
+                while (!timeoutExecuted)
                 {
-                    timeoutExecuted = true;
-                    this.sendOutputReport(true, true); // Kick Windows into noticing the disconnection.
+                    if (timeoutEvent)
+                    {
+                        timeoutExecuted = true;
+                        this.sendOutputReport(true, true); // Kick Windows into noticing the disconnection.
+                    }
+                    else
+                    {
+                        timeoutEvent = true;
+                        Thread.Sleep(READ_STREAM_TIMEOUT);
+                    }
                 }
-                else
-                {
-                    timeoutEvent = true;
-                    Thread.Sleep(READ_STREAM_TIMEOUT);
-                }
+            }
+            catch (Exception ex)
+            {
+                LogInputThreadError("timeout check", ex);
             }
         }
 
@@ -864,7 +872,7 @@ namespace DS4Windows
                     ds4Output.Start();
                 }
 
-                ds4Input = new Thread(performDs4Input);
+                ds4Input = new Thread(() => RunInputThread(performDs4Input));
                 ds4Input.Priority = ThreadPriority.AboveNormal;
                 ds4Input.Name = "DS4 Input thread: " + Mac;
                 ds4Input.IsBackground = true;
@@ -1276,7 +1284,14 @@ namespace DS4Windows
                         if (tempCharging != charging)
                         {
                             charging = tempCharging;
-                            ChargingChanged?.Invoke(this, EventArgs.Empty);
+                            try
+                            {
+                                ChargingChanged?.Invoke(this, EventArgs.Empty);
+                            }
+                            catch (Exception ex)
+                            {
+                                LogInputThreadError("charging change", ex);
+                            }
                         }
 
                         maxBatteryValue = charging ? BATTERY_MAX_USB : BATTERY_MAX;
@@ -1285,7 +1300,14 @@ namespace DS4Windows
                         if (tempBattery != battery)
                         {
                             battery = tempBattery;
-                            BatteryChanged?.Invoke(this, EventArgs.Empty);
+                            try
+                            {
+                                BatteryChanged?.Invoke(this, EventArgs.Empty);
+                            }
+                            catch (Exception ex)
+                            {
+                                LogInputThreadError("battery change", ex);
+                            }
                         }
 
                         cState.Battery = (byte)battery;
@@ -1357,7 +1379,15 @@ namespace DS4Windows
                         if (controllerSynced != synced)
                         {
                             runCalib = synced = controllerSynced;
-                            SyncChange?.Invoke(this, EventArgs.Empty);
+                            try
+                            {
+                                SyncChange?.Invoke(this, EventArgs.Empty);
+                            }
+                            catch (Exception ex)
+                            {
+                                LogInputThreadError("controller sync change", ex);
+                            }
+
                             if (synced)
                             {
                                 forceWrite = true;
@@ -1497,7 +1527,16 @@ namespace DS4Windows
                     }
 
                     if (fireReport && Report != null)
-                        Report(this, EventArgs.Empty);
+                    {
+                        try
+                        {
+                            Report(this, EventArgs.Empty);
+                        }
+                        catch (Exception ex)
+                        {
+                            LogInputThreadError("report processing", ex);
+                        }
+                    }
 
                     sendOutputReport(syncWriteReport, forceWrite);
                     forceWrite = false;
@@ -1511,17 +1550,7 @@ namespace DS4Windows
 
                     if (hasInputEvts)
                     {
-                        lock (eventQueueLock)
-                        {
-                            Action tempAct = null;
-                            for (int actInd = 0, actLen = eventQueue.Count; actInd < actLen; actInd++)
-                            {
-                                tempAct = eventQueue.Dequeue();
-                                tempAct.Invoke();
-                            }
-
-                            hasInputEvts = false;
-                        }
+                        RunQueuedEvents();
                     }
                 }
             }
@@ -1766,6 +1795,11 @@ namespace DS4Windows
                 }
             }
             catch (ThreadInterruptedException) { }
+            catch (Exception ex)
+            {
+                // Background thread: an exception escaping from here would end the application
+                LogInputThreadError("output report copy", ex);
+            }
         }
 
         public virtual bool DisconnectWireless(bool callRemoval = false)
@@ -2011,6 +2045,82 @@ namespace DS4Windows
             return Mac;
         }
 
+        // Last error logged from the input thread. Mapping runs for every report, so
+        // an error that repeats is only logged once
+        private string lastInputThreadError;
+
+        /// <summary>
+        /// Log an exception thrown by code that the input thread runs for each report
+        /// (mapping, event handlers, queued actions). The input loop goes on so the
+        /// controller keeps working. Repeats of the same error are not logged again
+        /// </summary>
+        protected void LogInputThreadError(string context, Exception ex)
+        {
+            string message = $"{context}: {ex.GetType().Name}: {ex.Message}";
+            if (message == lastInputThreadError)
+            {
+                return;
+            }
+
+            lastInputThreadError = message;
+            AppLogger.LogException($"Controller {Mac}: error in {context}", ex);
+        }
+
+        /// <summary>
+        /// Run the actions queued with queueEvent. One that fails does not keep the
+        /// others from running
+        /// </summary>
+        protected void RunQueuedEvents()
+        {
+            lock (eventQueueLock)
+            {
+                for (int actInd = 0, actLen = eventQueue.Count; actInd < actLen; actInd++)
+                {
+                    Action tempAct = eventQueue.Dequeue();
+                    try
+                    {
+                        tempAct.Invoke();
+                    }
+                    catch (Exception ex)
+                    {
+                        LogInputThreadError("queued action", ex);
+                    }
+                }
+
+                hasInputEvts = false;
+            }
+        }
+
+        /// <summary>
+        /// Entry point of every input thread. An exception escaping from the input
+        /// loop would end the whole application: the controller is released
+        /// instead, as after a read failure, so the next scan can find it again
+        /// </summary>
+        protected void RunInputThread(ThreadStart inputLoop)
+        {
+            try
+            {
+                inputLoop();
+            }
+            catch (Exception ex)
+            {
+                AppLogger.LogException($"Controller {Mac} stopped after an error in its input thread", ex);
+                try
+                {
+                    readWaitEv.Reset();
+                    StopOutputUpdate();
+                    isDisconnecting = true;
+                    RunRemoval();
+                }
+                catch (Exception ex2)
+                {
+                    AppLogger.LogException($"Error while releasing controller {Mac}", ex2);
+                }
+
+                timeoutExecuted = true;
+            }
+        }
+
         /// <summary>
         /// Tell every listener that the controller is gone. A listener that throws
         /// must not stop the others: the one that forgets the controller in
@@ -2080,11 +2190,17 @@ namespace DS4Windows
                 // Flag is set. Allow input thread to resume
                 readWaitEv.Set();
 
-                // Invoke main desired action
-                act?.Invoke();
-
-                // Start firing reports again
-                fireReport = true;
+                try
+                {
+                    // Invoke main desired action
+                    act?.Invoke();
+                }
+                finally
+                {
+                    // Start firing reports again, even if the action failed.
+                    // Otherwise the controller would stop working
+                    fireReport = true;
+                }
             }
         }
 

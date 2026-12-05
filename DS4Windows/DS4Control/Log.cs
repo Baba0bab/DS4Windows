@@ -33,6 +33,23 @@ namespace DS4Windows
             }
         }
 
+        /// <summary>
+        /// Log an unexpected exception that was caught to keep DS4Windows running:
+        /// the message goes to the log tab, the full details to the log file
+        /// </summary>
+        public static void LogException(string context, Exception ex)
+        {
+            try
+            {
+                LogToGui($"{context}: {ex.Message}", true);
+                NLog.LogManager.GetLogger(nameof(AppLogger)).Error(ex.ToString());
+            }
+            catch (Exception)
+            {
+                // Logging must never become a new source of crashes
+            }
+        }
+
         public static void LogToTray(string data, bool warning = false, bool ignoreSettings = false)
         {
             if (TrayIconLog != null)

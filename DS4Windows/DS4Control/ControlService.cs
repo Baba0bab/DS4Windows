@@ -167,8 +167,18 @@ namespace DS4Windows
             {
                 stringMac = string.Join("", stringMac.Split(':'));
                 //stringMac = stringMac.Replace(":", "").Trim();
-                meta.PadMacAddress = System.Net.NetworkInformation.PhysicalAddress.Parse(stringMac);
-                isValidSerial = d.isValidSerial();
+                // Runs for every report while the UDP server is on. A serial that is
+                // not a MAC address is sent as no address instead of throwing
+                if (System.Net.NetworkInformation.PhysicalAddress.TryParse(stringMac,
+                    out System.Net.NetworkInformation.PhysicalAddress padMac))
+                {
+                    meta.PadMacAddress = padMac;
+                    isValidSerial = d.isValidSerial();
+                }
+                else
+                {
+                    meta.PadMacAddress = null;
+                }
             }
 
             if (!isValidSerial)
@@ -218,6 +228,9 @@ namespace DS4Windows
             eventDispatchThread = new Thread(() =>
             {
                 Dispatcher currentDis = Dispatcher.CurrentDispatcher;
+                // An exception in queued work would end Dispatcher.Run and with it
+                // the whole application. Log it and keep the thread running
+                currentDis.UnhandledException += EventDispatcher_UnhandledException;
                 eventDispatcher = currentDis;
                 Dispatcher.Run();
             });
@@ -267,9 +280,24 @@ namespace DS4Windows
             //AppLogger.LogToGui("OSC LISTENER STARTED", false);
         }
 
+        private void EventDispatcher_UnhandledException(object sender,
+            DispatcherUnhandledExceptionEventArgs e)
+        {
+            e.Handled = true;
+            AppLogger.LogException("Error in a background task", e.Exception);
+        }
+
         private void SystemEvents_DisplaySettingsChanged(object sender, EventArgs e)
         {
-            Global.PrepareAbsMonitorBounds(string.Empty);
+            // Raised on a system thread: an exception here would end the application
+            try
+            {
+                Global.PrepareAbsMonitorBounds(string.Empty);
+            }
+            catch (Exception ex)
+            {
+                AppLogger.LogException("Could not read the new display settings", ex);
+            }
         }
 
         //private void OutputslotMan_SlotAssigned(OutputSlotManager sender, int slotNum, OutSlotDevice outSlotDev)
@@ -307,39 +335,56 @@ namespace DS4Windows
 
         private void CreateOSCCallback()
         {
+            // Runs on a network thread for every packet received, whatever its
+            // content: an exception escaping from here would end the application
             oscCallback = delegate (OscPacket packet)
             {
-                var messageReceived = (OscMessage)packet;
-
-                // If typecase fails, exit
-                if (messageReceived == null)
-                {
-                    return;
-                }
-
-                string[] command = null;
                 try
                 {
-                    command = messageReceived.Address.Split("/");
+                    ProcessOscPacket(packet);
                 }
                 catch (Exception e)
                 {
                     AppLogger.LogToGui("Error Receiving OSC Message: " + e.Message, false, true);
                 }
+            };
+        }
 
-                if (command == null)
+        /// <summary>
+        /// Convert an OSC value to a stick or trigger value, clamped to the byte range
+        /// </summary>
+        private static byte OscToByte(object value)
+        {
+            float temp = Convert.ToSingle(value);
+            if (float.IsNaN(temp))
+            {
+                return 0;
+            }
+
+            return (byte)Math.Clamp(MathF.Round(temp), 0f, 255f);
+        }
+
+        private void ProcessOscPacket(OscPacket packet)
+        {
+            {
+                // A bundle, or a packet that could not be read (null), is ignored
+                OscMessage messageReceived = packet as OscMessage;
+                if (messageReceived?.Address == null)
                 {
                     return;
                 }
 
-                if (command[1] != "ds4windows")
+                // Expected: /ds4windows/<controller>/<type>[/<control>]
+                // or /ds4windows/monitor/<controller>/<control>
+                string[] command = messageReceived.Address.Split("/");
+                if (command.Length < 4 || command[1] != "ds4windows")
                 {
                     return;
                 }
 
                 if (command[2] == "monitor")
                 {
-                    if (Global.isInterpretingOscMonitoring())
+                    if (Global.isInterpretingOscMonitoring() && command.Length >= 5)
                     {
                         command = MapMonitoringOscMessageToCommand(command);
                     }
@@ -350,12 +395,13 @@ namespace DS4Windows
                 }
 
                 int stateInd = -1;
-                if (!int.TryParse(command[2], out stateInd))
+                if (!int.TryParse(command[2], out stateInd) ||
+                    stateInd < 0 || stateInd >= oscState.Length)
                 {
                     stateInd = -1;
                 }
 
-                if (stateInd == -1)
+                if (stateInd == -1 || (command[3] != "battery" && command.Length < 5))
                 {
                     AppLogger.LogToGui("Received malformed OSC address: " + messageReceived.Address, false);
                     return;
@@ -369,7 +415,7 @@ namespace DS4Windows
                     }
                     else
                     {
-                        oscSender.Send(new SharpOSC.OscMessage("/ds4windows/monitor/" + stateInd + "/battery", oscState[stateInd].Battery));
+                        SendOsc(new SharpOSC.OscMessage("/ds4windows/monitor/" + stateInd + "/battery", oscState[stateInd].Battery));
                     }
                     return;
                 }
@@ -439,16 +485,16 @@ namespace DS4Windows
                     switch (command[4])
                     {
                         case "lx":
-                            oscState[stateInd].LX = Convert.ToByte(Convert.ToSingle(messageReceived.Arguments[0]));
+                            oscState[stateInd].LX = OscToByte(messageReceived.Arguments[0]);
                             break;
                         case "ly":
-                            oscState[stateInd].LY = Convert.ToByte(Convert.ToSingle(messageReceived.Arguments[0]));
+                            oscState[stateInd].LY = OscToByte(messageReceived.Arguments[0]);
                             break;
                         case "rx":
-                            oscState[stateInd].RX = Convert.ToByte(Convert.ToSingle(messageReceived.Arguments[0]));
+                            oscState[stateInd].RX = OscToByte(messageReceived.Arguments[0]);
                             break;
                         case "ry":
-                            oscState[stateInd].RY = Convert.ToByte(Convert.ToSingle(messageReceived.Arguments[0]));
+                            oscState[stateInd].RY = OscToByte(messageReceived.Arguments[0]);
                             break;
                     }
                 }
@@ -459,13 +505,13 @@ namespace DS4Windows
 
                     if (command[4] == "left")
                     {
-                        oscState[stateInd].LX = Convert.ToByte(xValue * 255);
-                        oscState[stateInd].LY = Convert.ToByte(yValue * 255);
+                        oscState[stateInd].LX = OscToByte(xValue * 255);
+                        oscState[stateInd].LY = OscToByte(yValue * 255);
                     }
                     else if (command[4] == "right")
                     {
-                        oscState[stateInd].RX = Convert.ToByte(xValue * 255);
-                        oscState[stateInd].RY = Convert.ToByte(yValue * 255);
+                        oscState[stateInd].RX = OscToByte(xValue * 255);
+                        oscState[stateInd].RY = OscToByte(yValue * 255);
                     }
                 }
                 else if (command[3] == "trigger")
@@ -473,14 +519,14 @@ namespace DS4Windows
                     switch (command[4])
                     {
                         case "r2":
-                            oscState[stateInd].R2 = Convert.ToByte(Convert.ToSingle(messageReceived.Arguments[0]));
+                            oscState[stateInd].R2 = OscToByte(messageReceived.Arguments[0]);
                             break;
                         case "l2":
-                            oscState[stateInd].L2 = Convert.ToByte(Convert.ToSingle(messageReceived.Arguments[0]));
+                            oscState[stateInd].L2 = OscToByte(messageReceived.Arguments[0]);
                             break;
                     }
                 }
-            };
+            }
         }
 
         public void RefreshOutputKBMHandler()
@@ -669,6 +715,20 @@ namespace DS4Windows
         }
 
         public void CheckHidHidePresence(string ExePath = "", string ExeName = "Autoprofile Exe", bool AddExe = true) // Default value for D4W Startup
+        {
+            // Called during startup: an error here used to skip the rest of the
+            // startup, service start included
+            try
+            {
+                CheckHidHidePresenceInner(ExePath, ExeName, AddExe);
+            }
+            catch (Exception ex)
+            {
+                LogDebug($"Could not check the HidHide whitelist for {ExeName}: {ex.Message}", true);
+            }
+        }
+
+        private void CheckHidHidePresenceInner(string ExePath, string ExeName, bool AddExe)
         {
             if (Global.hidHideInstalled)
             {
@@ -931,14 +991,43 @@ namespace DS4Windows
         {
             if (state)
             {
-                oscListener = new UDPListener(Global.getOSCServerPortNum(), callback: oscCallback);
+                if (oscListener != null)
+                {
+                    // Already listening
+                    return;
+                }
 
-                AppLogger.LogToGui("OSC LISTENER STARTED AT PORT: " + Global.getOSCServerPortNum(), false);
+                int port = Global.getOSCServerPortNum();
+                try
+                {
+                    oscListener = new UDPListener(port, callback: oscCallback);
+                    AppLogger.LogToGui("OSC LISTENER STARTED AT PORT: " + port, false);
+                }
+                catch (Exception ex)
+                {
+                    // Port already used by another program for example
+                    AppLogger.LogToGui($"Could not start the OSC listener on port {port}: {ex.Message}", true);
+                }
             }
             else
             {
-                oscListener.Close();
+                // Null when the service never started it or starting it failed
+                UDPListener listener = oscListener;
                 oscListener = null;
+                if (listener == null)
+                {
+                    return;
+                }
+
+                try
+                {
+                    listener.Close();
+                }
+                catch (Exception ex)
+                {
+                    AppLogger.LogToGui($"Error while stopping the OSC listener: {ex.Message}", true);
+                }
+
                 AppLogger.LogToGui("OSC LISTENER STOPPED", false);
             }
         }
@@ -947,15 +1036,69 @@ namespace DS4Windows
         {
             if (state)
             {
-                AppLogger.LogToGui("OSC SENDER STARTED AT IP: " + Global.getOSCSenderAddress() + " PORT: " + Global.getOSCSenderPortNum(), false);
-                oscSender = new UDPSender(Global.getOSCSenderAddress(), Global.getOSCSenderPortNum());
+                if (oscSender != null)
+                {
+                    // Already sending
+                    return;
+                }
+
+                string address = Global.getOSCSenderAddress();
+                int port = Global.getOSCSenderPortNum();
+                try
+                {
+                    oscSender = new UDPSender(address, port);
+                    lastOscSendError = null;
+                    AppLogger.LogToGui("OSC SENDER STARTED AT IP: " + address + " PORT: " + port, false);
+                }
+                catch (Exception ex)
+                {
+                    // Address that cannot be resolved for example
+                    AppLogger.LogToGui($"Could not start the OSC sender to {address}:{port}: {ex.Message}", true);
+                }
             }
             else
             {
-                AppLogger.LogToGui("OSC SENDER STOPPED", false);
-                if (oscSender == null) { return; }
-                oscSender.Close();
+                UDPSender sender = oscSender;
                 oscSender = null;
+                if (sender == null) { return; }
+                AppLogger.LogToGui("OSC SENDER STOPPED", false);
+                try
+                {
+                    sender.Close();
+                }
+                catch (Exception ex)
+                {
+                    AppLogger.LogToGui($"Error while stopping the OSC sender: {ex.Message}", true);
+                }
+            }
+        }
+
+        private string lastOscSendError;
+
+        /// <summary>
+        /// Send a message to the OSC client. Called from the controller input threads
+        /// for every change: a network error (address not reachable, sender stopped
+        /// meanwhile) must not stop them. Each different error is logged once
+        /// </summary>
+        private void SendOsc(OscMessage message)
+        {
+            UDPSender sender = oscSender;
+            if (sender == null)
+            {
+                return;
+            }
+
+            try
+            {
+                sender.Send(message);
+            }
+            catch (Exception ex)
+            {
+                if (ex.Message != lastOscSendError)
+                {
+                    lastOscSendError = ex.Message;
+                    AppLogger.LogToGui($"Could not send OSC message: {ex.Message}", true);
+                }
             }
         }
 
@@ -1149,8 +1292,23 @@ namespace DS4Windows
 
         private OutputDevice EstablishOutDevice(int index, OutContType contType)
         {
+            ViGEmClient client = vigemTestClient;
+            if (client == null)
+            {
+                // Service stopped or ViGEmBus not reachable
+                return null;
+            }
+
             OutputDevice temp = null;
-            temp = outputslotMan.AllocateController(contType, vigemTestClient);
+            try
+            {
+                temp = outputslotMan.AllocateController(contType, client);
+            }
+            catch (Exception ex)
+            {
+                AppLogger.LogException($"Could not create a virtual {contType} controller", ex);
+            }
+
             return temp;
         }
 
@@ -1166,10 +1324,21 @@ namespace DS4Windows
                 {
                     //Trace.WriteLine(string.Format("Rumble ({0}, {1}) {2}",
                     //    args.LargeMotor, args.SmallMotor, DateTime.Now.ToString("hh:mm:ss.FFFF")));
-                    SetDevRumble(device, args.LargeMotor, args.SmallMotor, devIndex);
+                    // Called from a ViGEm thread: an exception would end the application
+                    try
+                    {
+                        SetDevRumble(device, args.LargeMotor, args.SmallMotor, devIndex);
+                    }
+                    catch (Exception ex)
+                    {
+                        AppLogger.LogException("Could not apply rumble from the virtual controller", ex);
+                    }
                 };
+
+                // A handler left for this input index would make the rumble apply twice
+                tempXbox.RemoveFeedback(index);
                 tempXbox.cont.FeedbackReceived += p;
-                tempXbox.forceFeedbacksDict.Add(index, p);
+                tempXbox.forceFeedbacksDict[index] = p;
             }
             else if (contType == OutContType.DS4)
             {
@@ -1178,6 +1347,12 @@ namespace DS4Windows
                 {
                     DS4OutDeviceExt.ReceivedOutBufferHandler processOutBuffAction = (DS4OutDeviceExt sender, byte[] reportData) =>
                     {
+                        // Shorter than the DS4 output report: nothing to read
+                        if (reportData == null || reportData.Length < 11)
+                        {
+                            return;
+                        }
+
                         /*
                         //DS4OutputBufferData outputData = new DS4OutputBufferData();
                         DS4OutputBufferData outputData =
@@ -1295,8 +1470,10 @@ namespace DS4Windows
                     };
 
                     DS4OutDeviceExt tempDS4Ext = tempDS4 as DS4OutDeviceExt;
+                    // A handler left for this input index would apply the output twice
+                    tempDS4Ext.RemoveFeedback(index);
                     tempDS4Ext.ReceivedOutBuffer += processOutBuffAction;
-                    tempDS4Ext.outBufferFeedbacksDict.TryAdd(index, processOutBuffAction);
+                    tempDS4Ext.outBufferFeedbacksDict[index] = processOutBuffAction;
                     tempDS4Ext.StartOutputBufferThread();
                 }
             }
@@ -1452,10 +1629,14 @@ namespace DS4Windows
                     if (slotDevice == null)
                     {
                         slotDevice = outputslotMan.FindOpenSlot();
-                        if (slotDevice != null)
+                        Xbox360OutDevice tempXbox = slotDevice != null ?
+                            EstablishOutDevice(index, OutContType.X360) as Xbox360OutDevice : null;
+                        if (slotDevice != null && tempXbox == null)
                         {
-                            Xbox360OutDevice tempXbox = EstablishOutDevice(index, OutContType.X360)
-                            as Xbox360OutDevice;
+                            LogDebug("Failed. Could not create the virtual controller");
+                        }
+                        else if (slotDevice != null)
+                        {
                             //outputDevices[index] = tempXbox;
 
                             // Enable ViGem feedback callback handler only if lightbar/rumble data output is enabled (if those are disabled then no point enabling ViGem callback handler call)
@@ -1517,10 +1698,14 @@ namespace DS4Windows
                     if (slotDevice == null)
                     {
                         slotDevice = outputslotMan.FindOpenSlot();
-                        if (slotDevice != null)
+                        DS4OutDevice tempDS4 = slotDevice != null ?
+                            EstablishOutDevice(index, OutContType.DS4) as DS4OutDevice : null;
+                        if (slotDevice != null && tempDS4 == null)
                         {
-                            DS4OutDevice tempDS4 = EstablishOutDevice(index, OutContType.DS4)
-                            as DS4OutDevice;
+                            LogDebug("Failed. Could not create the virtual controller");
+                        }
+                        else if (slotDevice != null)
+                        {
 
                             // Enable ViGem feedback callback handler only if DS4 lightbar/rumble data output is enabled (if those are disabled then no point enabling ViGem callback handler call)
                             if (Global.EnableOutputDataToDS4[index])
@@ -1816,8 +2001,17 @@ namespace DS4Windows
             runHotPlug = true;
             ServiceStarted?.Invoke(this, EventArgs.Empty);
             RunningChanged?.Invoke(this, EventArgs.Empty);
-            using var process = Process.GetCurrentProcess();
-            process.PriorityClass = MainWindow.ProcessPriorityClasses[Global.ProcessPriority];
+            try
+            {
+                using var process = Process.GetCurrentProcess();
+                int priority = Math.Clamp(Global.ProcessPriority, 0, MainWindow.ProcessPriorityClasses.Count - 1);
+                process.PriorityClass = MainWindow.ProcessPriorityClasses[priority];
+            }
+            catch (Exception ex)
+            {
+                LogDebug($"Could not set the process priority: {ex.Message}", true);
+            }
+
             return true;
         }
 
@@ -2471,7 +2665,7 @@ namespace DS4Windows
             slotManager.AddController(device, index);
             if (isUsingOSCSender())
             {
-                oscSender.Send(new OscMessage("/ds4windows/monitor/" + index + "/plug", 1));
+                SendOsc(new OscMessage("/ds4windows/monitor/" + index + "/plug", 1));
             }
             device.Removal += this.On_DS4Removal;
             device.Removal += DS4Devices.On_Removal;
@@ -2822,7 +3016,9 @@ namespace DS4Windows
             device.Touchpad.TouchesEnded += tPad.TouchStartedOrEnded;
             device.Touchpad.TouchUnchanged += tPad.touchUnchanged;
             //device.Touchpad.PreTouchProcess += delegate { touchPad[ind].populatePriorButtonStates(); };
-            device.Touchpad.PreTouchProcess += (sender, args) => { touchPad[ind].populatePriorButtonStates(); };
+            // touchPad[ind] is cleared when that slot's controller is removed while a
+            // joined controller still sends touch events
+            device.Touchpad.PreTouchProcess += (sender, args) => { touchPad[ind]?.populatePriorButtonStates(); };
             device.SixAxis.SixAccelMoved += tPad.sixaxisMoved;
             //LogDebug("Touchpad mode for " + device.MacAddress + " is now " + tmode.ToString());
             //Log.LogToTray("Touchpad mode for " + device.MacAddress + " is now " + tmode.ToString());
@@ -2985,7 +3181,7 @@ namespace DS4Windows
                     slotManager.RemoveController(device, ind);
                     if (isUsingOSCSender())
                     {
-                        oscSender.Send(new SharpOSC.OscMessage("/ds4windows/monitor/" + ind + "/plug", 0));
+                        SendOsc(new SharpOSC.OscMessage("/ds4windows/monitor/" + ind + "/plug", 0));
                     }
                     //});
 
@@ -3287,7 +3483,7 @@ namespace DS4Windows
         {
             if (cState.Battery != oscMapState.Battery)
             {
-                oscSender.Send(new OscMessage("/ds4windows/monitor/" + ind + "/battery", Convert.ToInt32(cState.Battery)));
+                SendOsc(new OscMessage("/ds4windows/monitor/" + ind + "/battery", Convert.ToInt32(cState.Battery)));
                 oscMapState.Battery = cState.Battery;
             }
             cState.Cross |= oscMapState.Cross;
@@ -3320,115 +3516,115 @@ namespace DS4Windows
             // Buttons 
             if (oldState.Square != newState.Square)
             {
-                oscSender.Send(new OscMessage("/ds4windows/monitor/" + index + "/square", newState.Square == true ? 1 : 0));
+                SendOsc(new OscMessage("/ds4windows/monitor/" + index + "/square", newState.Square == true ? 1 : 0));
             }
 
             if (oldState.Triangle != newState.Triangle)
             {
-                oscSender.Send(new OscMessage("/ds4windows/monitor/" + index + "/triangle", newState.Triangle == true ? 1 : 0));
+                SendOsc(new OscMessage("/ds4windows/monitor/" + index + "/triangle", newState.Triangle == true ? 1 : 0));
             }
 
             if (oldState.Circle != newState.Circle)
             {
-                oscSender.Send(new OscMessage("/ds4windows/monitor/" + index + "/circle", newState.Circle == true ? 1 : 0));
+                SendOsc(new OscMessage("/ds4windows/monitor/" + index + "/circle", newState.Circle == true ? 1 : 0));
             }
 
             if (oldState.Cross != newState.Cross)
             {
-                oscSender.Send(new OscMessage("/ds4windows/monitor/" + index + "/cross", newState.Cross == true ? 1 : 0));
+                SendOsc(new OscMessage("/ds4windows/monitor/" + index + "/cross", newState.Cross == true ? 1 : 0));
             }
 
             if (oldState.DpadUp != newState.DpadUp)
             {
-                oscSender.Send(new OscMessage("/ds4windows/monitor/" + index + "/dpadup", newState.DpadUp == true ? 1 : 0));
+                SendOsc(new OscMessage("/ds4windows/monitor/" + index + "/dpadup", newState.DpadUp == true ? 1 : 0));
             }
 
             if (oldState.DpadDown != newState.DpadDown)
             {
-                oscSender.Send(new OscMessage("/ds4windows/monitor/" + index + "/dpaddown", newState.DpadDown == true ? 1 : 0));
+                SendOsc(new OscMessage("/ds4windows/monitor/" + index + "/dpaddown", newState.DpadDown == true ? 1 : 0));
             }
 
             if (oldState.DpadLeft != newState.DpadLeft)
             {
-                oscSender.Send(new OscMessage("/ds4windows/monitor/" + index + "/dpadleft", newState.DpadLeft == true ? 1 : 0));
+                SendOsc(new OscMessage("/ds4windows/monitor/" + index + "/dpadleft", newState.DpadLeft == true ? 1 : 0));
             }
 
             if (oldState.DpadRight != newState.DpadRight)
             {
-                oscSender.Send(new OscMessage("/ds4windows/monitor/" + index + "/dpadright", newState.DpadRight == true ? 1 : 0));
+                SendOsc(new OscMessage("/ds4windows/monitor/" + index + "/dpadright", newState.DpadRight == true ? 1 : 0));
             }
 
             if (oldState.L1 != newState.L1)
             {
-                oscSender.Send(new OscMessage("/ds4windows/monitor/" + index + "/l1", newState.L1 == true ? 1 : 0));
+                SendOsc(new OscMessage("/ds4windows/monitor/" + index + "/l1", newState.L1 == true ? 1 : 0));
             }
 
             if (oldState.L3 != newState.L3)
             {
-                oscSender.Send(new OscMessage("/ds4windows/monitor/" + index + "/l3", newState.L3 == true ? 1 : 0));
+                SendOsc(new OscMessage("/ds4windows/monitor/" + index + "/l3", newState.L3 == true ? 1 : 0));
             }
 
             if (oldState.R1 != newState.R1)
             {
-                oscSender.Send(new OscMessage("/ds4windows/monitor/" + index + "/r1", newState.R1 == true ? 1 : 0));
+                SendOsc(new OscMessage("/ds4windows/monitor/" + index + "/r1", newState.R1 == true ? 1 : 0));
             }
 
             if (oldState.R3 != newState.R3)
             {
-                oscSender.Send(new OscMessage("/ds4windows/monitor/" + index + "/r3", newState.R3 == true ? 1 : 0));
+                SendOsc(new OscMessage("/ds4windows/monitor/" + index + "/r3", newState.R3 == true ? 1 : 0));
             }
 
             if (oldState.Options != newState.Options)
             {
-                oscSender.Send(new OscMessage("/ds4windows/monitor/" + index + "/options", newState.Options == true ? 1 : 0));
+                SendOsc(new OscMessage("/ds4windows/monitor/" + index + "/options", newState.Options == true ? 1 : 0));
             }
 
             if (oldState.Share != newState.Share)
             {
-                oscSender.Send(new OscMessage("/ds4windows/monitor/" + index + "/share", newState.Share == true ? 1 : 0));
+                SendOsc(new OscMessage("/ds4windows/monitor/" + index + "/share", newState.Share == true ? 1 : 0));
             }
 
             if (oldState.PS != newState.PS)
             {
-                oscSender.Send(new OscMessage("/ds4windows/monitor/" + index + "/ps", newState.PS == true ? 1 : 0));
+                SendOsc(new OscMessage("/ds4windows/monitor/" + index + "/ps", newState.PS == true ? 1 : 0));
             }
 
             // Sticks
             if (oldState.LX != newState.LX)
             {
-                oscSender.Send(new OscMessage("/ds4windows/monitor/" + index + "/lx", Convert.ToInt32(newState.LX)));
+                SendOsc(new OscMessage("/ds4windows/monitor/" + index + "/lx", Convert.ToInt32(newState.LX)));
             }
 
             if (oldState.LY != newState.LY)
             {
-                oscSender.Send(new OscMessage("/ds4windows/monitor/" + index + "/ly", Convert.ToInt32(newState.LY)));
+                SendOsc(new OscMessage("/ds4windows/monitor/" + index + "/ly", Convert.ToInt32(newState.LY)));
             }
 
             if (oldState.RX != newState.RX)
             {
-                oscSender.Send(new OscMessage("/ds4windows/monitor/" + index + "/rx", Convert.ToInt32(newState.RX)));
+                SendOsc(new OscMessage("/ds4windows/monitor/" + index + "/rx", Convert.ToInt32(newState.RX)));
             }
 
             if (oldState.RY != newState.RY)
             {
-                oscSender.Send(new OscMessage("/ds4windows/monitor/" + index + "/ry", Convert.ToInt32(newState.RY)));
+                SendOsc(new OscMessage("/ds4windows/monitor/" + index + "/ry", Convert.ToInt32(newState.RY)));
             }
 
             // Triggers
             if (oldState.L2 != newState.L2)
             {
-                oscSender.Send(new OscMessage("/ds4windows/monitor/" + index + "/l2", Convert.ToInt32(newState.L2)));
+                SendOsc(new OscMessage("/ds4windows/monitor/" + index + "/l2", Convert.ToInt32(newState.L2)));
             }
 
             if (oldState.R2 != newState.R2)
             {
-                oscSender.Send(new OscMessage("/ds4windows/monitor/" + index + "/r2", Convert.ToInt32(newState.R2)));
+                SendOsc(new OscMessage("/ds4windows/monitor/" + index + "/r2", Convert.ToInt32(newState.R2)));
             }
 
             // if (oldState.Battery != newState.Battery)
             // {
             //     AppLogger.LogToGui("BATTERY " + oldState.Battery + " : " + newState.Battery, false);
-            //     oscSender.Send(new SharpOSC.OscMessage("/ds4windows/monitor/" + index + "/battery", Convert.ToInt32(newState.Battery)));
+            //     SendOsc(new SharpOSC.OscMessage("/ds4windows/monitor/" + index + "/battery", Convert.ToInt32(newState.Battery)));
             // }
         }
 
@@ -3515,13 +3711,13 @@ namespace DS4Windows
                     result = DS4Controls.RYPos;
                 else if (Mapping.getBoolAxisDirMapping(cState.RY, false))
                     result = DS4Controls.RYNeg;
-                else if (Mapping.getBoolTouchMapping(tp.leftDown))
+                else if (tp != null && Mapping.getBoolTouchMapping(tp.leftDown))
                     result = DS4Controls.TouchLeft;
-                else if (Mapping.getBoolTouchMapping(tp.rightDown))
+                else if (tp != null && Mapping.getBoolTouchMapping(tp.rightDown))
                     result = DS4Controls.TouchRight;
-                else if (Mapping.getBoolTouchMapping(tp.multiDown))
+                else if (tp != null && Mapping.getBoolTouchMapping(tp.multiDown))
                     result = DS4Controls.TouchMulti;
-                else if (Mapping.getBoolTouchMapping(tp.upperDown))
+                else if (tp != null && Mapping.getBoolTouchMapping(tp.upperDown))
                     result = DS4Controls.TouchUpper;
             }
 
@@ -3569,20 +3765,23 @@ namespace DS4Windows
         {
             DS4State cState = CurrentState[ind];
             string slidedir = "none";
-            if (DS4Controllers[ind] != null && cState.Touch2 &&
-               !(touchPad[ind].dragging || touchPad[ind].dragging2))
+            // Called from a timer thread: the controller can be removed meanwhile,
+            // which clears its touchpad instance
+            Mouse tPad = touchPad[ind];
+            if (DS4Controllers[ind] != null && tPad != null && cState.Touch2 &&
+               !(tPad.dragging || tPad.dragging2))
             {
-                if (touchPad[ind].slideright && !touchslid[ind])
+                if (tPad.slideright && !touchslid[ind])
                 {
                     slidedir = "right";
                     touchslid[ind] = true;
                 }
-                else if (touchPad[ind].slideleft && !touchslid[ind])
+                else if (tPad.slideleft && !touchslid[ind])
                 {
                     slidedir = "left";
                     touchslid[ind] = true;
                 }
-                else if (!touchPad[ind].slideleft && !touchPad[ind].slideright)
+                else if (!tPad.slideleft && !tPad.slideright)
                 {
                     slidedir = "";
                     touchslid[ind] = false;

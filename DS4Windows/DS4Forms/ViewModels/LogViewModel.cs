@@ -18,6 +18,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Threading;
 using System.Windows.Data;
@@ -28,7 +29,9 @@ namespace DS4WinWPF.DS4Forms.ViewModels
     public class LogViewModel
     {
         //private object _colLockobj = new object();
-        private ReaderWriterLockSlim _logListLocker = new ReaderWriterLockSlim();
+        // Recursive: the list view reads the collection through LogLockCallback
+        // while the UI thread clears it under the write lock
+        private ReaderWriterLockSlim _logListLocker = new ReaderWriterLockSlim(LockRecursionPolicy.SupportsRecursion);
         private ObservableCollection<LogItem> logItems = new ObservableCollection<LogItem>();
 
         public ObservableCollection<LogItem> LogItems => logItems;
@@ -70,12 +73,31 @@ namespace DS4WinWPF.DS4Forms.ViewModels
             }
         }
 
+        /// <summary>
+        /// Clear the list. Messages are added from other threads at the same time
+        /// </summary>
+        public void ClearLog()
+        {
+            using WriteLocker locker = new WriteLocker(_logListLocker);
+            logItems.Clear();
+        }
+
+        /// <summary>
+        /// Copy of the messages, safe while other threads add messages
+        /// </summary>
+        public List<LogItem> GetLogItemsCopy()
+        {
+            using ReadLocker locker = new ReadLocker(_logListLocker);
+            return new List<LogItem>(logItems);
+        }
+
         private void AddLogMessage(object sender, DS4Windows.DebugEventArgs e)
         {
             LogItem item = new LogItem { Datetime = e.Time, Message = e.Data, Warning = e.Warning };
-            _logListLocker.EnterWriteLock();
+            // Messages come from every thread. A lock left held after an error
+            // would block every thread that logs afterwards
+            using WriteLocker locker = new WriteLocker(_logListLocker);
             logItems.Add(item);
-            _logListLocker.ExitWriteLock();
             //lock (_colLockobj)
             //{
             //    logItems.Add(item);

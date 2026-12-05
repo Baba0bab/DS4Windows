@@ -1615,35 +1615,55 @@ namespace DS4WinWPF.DS4Forms
 
         private void InputDS4(object sender, System.Timers.ElapsedEventArgs e)
         {
-            inputTimer.Stop();
+            // The editor clears the timer when it closes: a tick can still be
+            // running at that moment
+            NonFormTimer timer = sender as NonFormTimer;
+            timer?.Stop();
 
-            bool activeWin = false;
-            int tempDeviceNum = 0;
-            Dispatcher.Invoke(() =>
+            try
             {
-                activeWin = Application.Current.MainWindow.IsActive;
-                tempDeviceNum = profileSettingsVM.FuncDevNum;
-            });
-
-            if (activeWin && profileSettingsVM.UseControllerReadout)
-            {
-                // Look the row up in the mapping list. Hardcoded indexes
-                // predated Capture, Side L and Side R and opened the wrong control
-                DS4Controls activeControl = Program.rootHub.GetActiveInputControl(tempDeviceNum);
-                if (activeControl != DS4Controls.None &&
-                    mappingListVM.ControlIndexMap.TryGetValue(activeControl, out int index))
+                bool activeWin = false;
+                int tempDeviceNum = 0;
+                Dispatcher.Invoke(() =>
                 {
-                    Dispatcher.BeginInvoke((Action)(() =>
+                    activeWin = Application.Current?.MainWindow?.IsActive == true;
+                    tempDeviceNum = profileSettingsVM.FuncDevNum;
+                });
+
+                if (activeWin && profileSettingsVM.UseControllerReadout)
+                {
+                    // Look the row up in the mapping list. Hardcoded indexes
+                    // predated Capture, Side L and Side R and opened the wrong control
+                    DS4Controls activeControl = Program.rootHub.GetActiveInputControl(tempDeviceNum);
+                    if (activeControl != DS4Controls.None &&
+                        mappingListVM.ControlIndexMap.TryGetValue(activeControl, out int index))
                     {
-                        mappingListVM.SelectedIndex = index;
-                        ShowControlBindingWindow();
-                    }));
+                        Dispatcher.BeginInvoke((Action)(() =>
+                        {
+                            // The editor may have closed meanwhile
+                            if (inputTimer == null)
+                                return;
+
+                            mappingListVM.SelectedIndex = index;
+                            ShowControlBindingWindow();
+                        }));
+                    }
                 }
             }
-
-            if (profileSettingsVM.UseControllerReadout)
+            catch (OperationCanceledException)
             {
-                inputTimer.Start();
+                // Editor or application closing
+                return;
+            }
+            catch (Exception ex)
+            {
+                AppLogger.LogException("Error in the profile editor controller readout", ex);
+            }
+
+            // Restart the same timer only if the editor still uses it
+            if (profileSettingsVM.UseControllerReadout && timer != null && timer == inputTimer)
+            {
+                timer.Start();
             }
         }
         private void ProfileEditor_Closed(object sender, EventArgs e)

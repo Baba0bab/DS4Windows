@@ -5320,9 +5320,11 @@ namespace DS4Windows
                 string profileXml = string.Empty;
 
                 // Run migrations
+                // The file can be held by another program (antivirus, cloud sync,
+                // a save in progress) or hold broken XML. The current profile is
+                // kept: nothing was reset yet
+                try
                 {
-                    XmlDocument migrationDoc = new XmlDocument();
-
                     using FileStream fileStream = new FileStream(profilepath, FileMode.Open, FileAccess.Read);
                     ProfileMigration tmpMigration = new ProfileMigration(fileStream);
                     if (tmpMigration.RequiresMigration())
@@ -5344,6 +5346,12 @@ namespace DS4Windows
                     }
 
                     tmpMigration.Close();
+                }
+                catch (Exception e) when (e is IOException || e is UnauthorizedAccessException ||
+                    e is XmlException || e is InvalidOperationException)
+                {
+                    AppLogger.LogToGui($"Failed to load {profilepath}. {e.Message}", true);
+                    return false;
                 }
 
                 if (device < Global.MAX_DS4_CONTROLLER_COUNT)
@@ -7952,11 +7960,14 @@ namespace DS4Windows
             bool loaded = true;
             if (File.Exists(m_Profile))
             {
-                XmlSerializer serializer = new XmlSerializer(typeof(AppSettingsDTO));
-                using StreamReader sr = new StreamReader(m_Profile);
                 try
                 {
+                    XmlSerializer serializer = new XmlSerializer(typeof(AppSettingsDTO));
+                    using StreamReader sr = new StreamReader(m_Profile);
                     AppSettingsDTO dto = serializer.Deserialize(sr) as AppSettingsDTO;
+                    if (dto == null)
+                        throw new InvalidOperationException("Empty settings file");
+
                     dto.MapTo(this);
 
                     PostProcessLoad();
@@ -7964,6 +7975,13 @@ namespace DS4Windows
                 catch (InvalidOperationException)
                 {
                     AppLogger.LogToGui("Failed to load Profiles.xml.", false);
+                    loaded = false;
+                }
+                catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+                {
+                    // Held by another program (antivirus, cloud sync): start with
+                    // the default settings instead of failing to start
+                    AppLogger.LogToGui($"Could not read Profiles.xml: {e.Message}", true);
                     loaded = false;
                 }
             }
@@ -7980,11 +7998,18 @@ namespace DS4Windows
                 bool fakeExeFileExists = File.Exists(custom_exe_name_path);
                 if (fakeExeFileExists)
                 {
-                    string fake_exe_name = File.ReadAllText(custom_exe_name_path).Trim();
-                    bool valid = !(fake_exe_name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0);
-                    if (valid)
+                    try
                     {
-                        fakeExeFileName = fake_exe_name;
+                        string fake_exe_name = File.ReadAllText(custom_exe_name_path).Trim();
+                        bool valid = !(fake_exe_name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0);
+                        if (valid)
+                        {
+                            fakeExeFileName = fake_exe_name;
+                        }
+                    }
+                    catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+                    {
+                        AppLogger.LogToGui($"Could not read {Global.CUSTOM_EXE_CONFIG_FILENAME}: {e.Message}", true);
                     }
                 }
             }
@@ -8355,7 +8380,15 @@ namespace DS4Windows
                 bool fakeExeFileExists = File.Exists(custom_exe_name_path);
                 if (!string.IsNullOrEmpty(fakeExeFileName) || fakeExeFileExists)
                 {
-                    File.WriteAllText(custom_exe_name_path, fakeExeFileName);
+                    try
+                    {
+                        File.WriteAllText(custom_exe_name_path, fakeExeFileName);
+                    }
+                    catch (Exception saveEx) when (saveEx is UnauthorizedAccessException || saveEx is IOException)
+                    {
+                        AppLogger.LogToGui($"Could not save {Global.CUSTOM_EXE_CONFIG_FILENAME}: {saveEx.Message}", true);
+                        saved = false;
+                    }
                 }
             }
 
@@ -8857,21 +8890,27 @@ namespace DS4Windows
                 return loaded;
             }
 
-            XmlSerializer serializer = new XmlSerializer(typeof(ActionsDTO));
-            using StreamReader sr = new StreamReader(m_Actions);
             try
             {
+                XmlSerializer serializer = new XmlSerializer(typeof(ActionsDTO));
+                using StreamReader sr = new StreamReader(m_Actions);
                 ActionsDTO dto = serializer.Deserialize(sr) as ActionsDTO;
-                dto.MapTo(this);
+                dto?.MapTo(this);
             }
+            // InnerException can be null: reading it here used to crash
             catch (InvalidOperationException e)
             {
-                AppLogger.LogToGui($"Actions.xml contains invalid data. Could not be read. {e.InnerException.Message}", false);
+                AppLogger.LogToGui($"Actions.xml contains invalid data. Could not be read. {e.InnerException?.Message ?? e.Message}", false);
                 loaded = false;
             }
             catch (XmlException e)
             {
-                AppLogger.LogToGui($"Actions.xml could not be read. Invalid XML syntax. {e.InnerException.Message}", false);
+                AppLogger.LogToGui($"Actions.xml could not be read. Invalid XML syntax. {e.InnerException?.Message ?? e.Message}", false);
+                loaded = false;
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            {
+                AppLogger.LogToGui($"Could not read Actions.xml: {e.Message}", true);
                 loaded = false;
             }
 
@@ -9057,20 +9096,25 @@ namespace DS4Windows
             bool loaded = true;
             if (File.Exists(m_linkedProfiles))
             {
-                XmlSerializer serializer = new XmlSerializer(typeof(LinkedProfilesDTO));
-                using StreamReader sr = new StreamReader(m_linkedProfiles);
                 try
                 {
+                    XmlSerializer serializer = new XmlSerializer(typeof(LinkedProfilesDTO));
+                    using StreamReader sr = new StreamReader(m_linkedProfiles);
                     LinkedProfilesDTO dto = serializer.Deserialize(sr) as LinkedProfilesDTO;
-                    dto.MapTo(this);
+                    dto?.MapTo(this);
                 }
+                // InnerException can be null: reading it here used to crash
                 catch (InvalidOperationException e)
                 {
-                    AppLogger.LogToGui($"LinkedProfiles.xml contains invalid data. Could not be read. {e.InnerException.Message}", false);
+                    AppLogger.LogToGui($"LinkedProfiles.xml contains invalid data. Could not be read. {e.InnerException?.Message ?? e.Message}", false);
                 }
                 catch (XmlException e)
                 {
-                    AppLogger.LogToGui($"LinkedProfiles.xml could not be read. Invalid XML syntax. {e.InnerException.Message}", false);
+                    AppLogger.LogToGui($"LinkedProfiles.xml could not be read. Invalid XML syntax. {e.InnerException?.Message ?? e.Message}", false);
+                }
+                catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+                {
+                    AppLogger.LogToGui($"Could not read LinkedProfiles.xml: {e.Message}", true);
                 }
             }
             else

@@ -284,9 +284,8 @@ namespace DS4WinWPF.DS4Forms.ViewModels
             }
 
             string macro = string.Join("/", outmac);
-            StreamWriter sw = new StreamWriter(filepath);
-            sw.Write(macro);
-            sw.Close();
+            using StreamWriter writer = new StreamWriter(filepath);
+            writer.Write(macro);
         }
 
         public void AddMacroStep(MacroStep step, bool ignoreDelay = false)

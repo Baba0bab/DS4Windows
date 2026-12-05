@@ -78,9 +78,12 @@ namespace DS4Windows
 
         public override void ConvertandSendReport(DS4State state, int device)
         {
-            if (!connected) return;
+            // The virtual controller can be unplugged from another thread while this
+            // report is prepared. Work on a local copy, never on a cleared field
+            IXbox360Controller c = cont;
+            if (!connected || c == null) return;
 
-            //cont.ResetReport();
+            //c.ResetReport();
             ushort tempButtons = 0;
 
             unchecked
@@ -103,54 +106,54 @@ namespace DS4Windows
                 if (state.Cross) tempButtons |= Xbox360Button.A.Value;
                 if (state.Square) tempButtons |= Xbox360Button.X.Value;
                 if (state.PS) tempButtons |= Xbox360Button.Guide.Value;
-                cont.SetButtonsFull(tempButtons);
+                c.SetButtonsFull(tempButtons);
             }
 
-            cont.LeftTrigger = state.L2;
-            cont.RightTrigger = state.R2;
+            c.LeftTrigger = state.L2;
+            c.RightTrigger = state.R2;
 
             SASteeringWheelEmulationAxisType steeringWheelMappedAxis = Global.GetSASteeringWheelEmulationAxis(device);
             switch (steeringWheelMappedAxis)
             {
                 case SASteeringWheelEmulationAxisType.None:
-                    cont.LeftThumbX = AxisScale(state.LX, false);
-                    cont.LeftThumbY = AxisScale(state.LY, true);
-                    cont.RightThumbX = AxisScale(state.RX, false);
-                    cont.RightThumbY = AxisScale(state.RY, true);
+                    c.LeftThumbX = AxisScale(state.LX, false);
+                    c.LeftThumbY = AxisScale(state.LY, true);
+                    c.RightThumbX = AxisScale(state.RX, false);
+                    c.RightThumbY = AxisScale(state.RY, true);
                     break;
 
                 case SASteeringWheelEmulationAxisType.LX:
-                    cont.LeftThumbX = (short)state.SASteeringWheelEmulationUnit;
-                    cont.LeftThumbY = AxisScale(state.LY, true);
-                    cont.RightThumbX = AxisScale(state.RX, false);
-                    cont.RightThumbY = AxisScale(state.RY, true);
+                    c.LeftThumbX = (short)state.SASteeringWheelEmulationUnit;
+                    c.LeftThumbY = AxisScale(state.LY, true);
+                    c.RightThumbX = AxisScale(state.RX, false);
+                    c.RightThumbY = AxisScale(state.RY, true);
                     break;
 
                 case SASteeringWheelEmulationAxisType.LY:
-                    cont.LeftThumbX = AxisScale(state.LX, false);
-                    cont.LeftThumbY = (short)state.SASteeringWheelEmulationUnit;
-                    cont.RightThumbX = AxisScale(state.RX, false);
-                    cont.RightThumbY = AxisScale(state.RY, true);
+                    c.LeftThumbX = AxisScale(state.LX, false);
+                    c.LeftThumbY = (short)state.SASteeringWheelEmulationUnit;
+                    c.RightThumbX = AxisScale(state.RX, false);
+                    c.RightThumbY = AxisScale(state.RY, true);
                     break;
 
                 case SASteeringWheelEmulationAxisType.RX:
-                    cont.LeftThumbX = AxisScale(state.LX, false);
-                    cont.LeftThumbY = AxisScale(state.LY, true);
-                    cont.RightThumbX = (short)state.SASteeringWheelEmulationUnit;
-                    cont.RightThumbY = AxisScale(state.RY, true);
+                    c.LeftThumbX = AxisScale(state.LX, false);
+                    c.LeftThumbY = AxisScale(state.LY, true);
+                    c.RightThumbX = (short)state.SASteeringWheelEmulationUnit;
+                    c.RightThumbY = AxisScale(state.RY, true);
                     break;
 
                 case SASteeringWheelEmulationAxisType.RY:
-                    cont.LeftThumbX = AxisScale(state.LX, false);
-                    cont.LeftThumbY = AxisScale(state.LY, true);
-                    cont.RightThumbX = AxisScale(state.RX, false);
-                    cont.RightThumbY = (short)state.SASteeringWheelEmulationUnit;
+                    c.LeftThumbX = AxisScale(state.LX, false);
+                    c.LeftThumbY = AxisScale(state.LY, true);
+                    c.RightThumbX = AxisScale(state.RX, false);
+                    c.RightThumbY = (short)state.SASteeringWheelEmulationUnit;
                     break;
 
                 case SASteeringWheelEmulationAxisType.L2R2:
-                    cont.LeftTrigger = cont.RightTrigger = 0;
-                    if (state.SASteeringWheelEmulationUnit >= 0) cont.LeftTrigger = (Byte)state.SASteeringWheelEmulationUnit;
-                    else cont.RightTrigger = (Byte)state.SASteeringWheelEmulationUnit;
+                    c.LeftTrigger = c.RightTrigger = 0;
+                    if (state.SASteeringWheelEmulationUnit >= 0) c.LeftTrigger = (Byte)state.SASteeringWheelEmulationUnit;
+                    else c.RightTrigger = (Byte)state.SASteeringWheelEmulationUnit;
                     goto case SASteeringWheelEmulationAxisType.None;
 
                 case SASteeringWheelEmulationAxisType.VJoy1X:
@@ -173,7 +176,14 @@ namespace DS4Windows
                     goto case SASteeringWheelEmulationAxisType.None;
             }
 
-            cont.SubmitReport();
+            try
+            {
+                c.SubmitReport();
+            }
+            catch (Exception) when (!connected)
+            {
+                // Unplugged while this report was prepared
+            }
         }
 
         private short AxisScale(Int32 Value, Boolean Flip)
@@ -216,33 +226,56 @@ namespace DS4Windows
         }
         public override void Disconnect()
         {
+            IXbox360Controller c = cont;
+            if (c == null)
+            {
+                // Already disconnected
+                return;
+            }
+
             foreach (KeyValuePair<int, Xbox360FeedbackReceivedEventHandler> pair in forceFeedbacksDict)
             {
-                cont.FeedbackReceived -= pair.Value;
+                c.FeedbackReceived -= pair.Value;
             }
 
             forceFeedbacksDict.Clear();
 
             connected = false;
-            cont.Disconnect();
-            cont = null;
+            try
+            {
+                c.Disconnect();
+            }
+            finally
+            {
+                cont = null;
+            }
         }
         public override string GetDeviceType() => devType;
 
         public override void ResetState(bool submit=true)
         {
-            cont.ResetReport();
+            IXbox360Controller c = cont;
+            if (c == null)
+            {
+                return;
+            }
+
+            c.ResetReport();
             if (submit)
             {
-                cont.SubmitReport();
+                c.SubmitReport();
             }
         }
 
         public override void RemoveFeedbacks()
         {
-            foreach (KeyValuePair<int, Xbox360FeedbackReceivedEventHandler> pair in forceFeedbacksDict)
+            IXbox360Controller c = cont;
+            if (c != null)
             {
-                cont.FeedbackReceived -= pair.Value;
+                foreach (KeyValuePair<int, Xbox360FeedbackReceivedEventHandler> pair in forceFeedbacksDict)
+                {
+                    c.FeedbackReceived -= pair.Value;
+                }
             }
 
             forceFeedbacksDict.Clear();
@@ -252,7 +285,12 @@ namespace DS4Windows
         {
             if (forceFeedbacksDict.TryGetValue(inIdx, out Xbox360FeedbackReceivedEventHandler handler))
             {
-                cont.FeedbackReceived -= handler;
+                IXbox360Controller c = cont;
+                if (c != null)
+                {
+                    c.FeedbackReceived -= handler;
+                }
+
                 forceFeedbacksDict.Remove(inIdx);
             }
         }

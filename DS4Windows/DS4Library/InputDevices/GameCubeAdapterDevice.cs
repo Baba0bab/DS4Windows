@@ -242,7 +242,7 @@ namespace DS4Windows.InputDevices
 
             if (ds4Input == null)
             {
-                ds4Input = new Thread(ReadInput);
+                ds4Input = new Thread(() => RunInputThread(ReadInput));
                 ds4Input.Priority = ThreadPriority.AboveNormal;
                 ds4Input.Name = "GameCube Input thread: " + Mac;
                 ds4Input.IsBackground = true;
@@ -376,7 +376,14 @@ namespace DS4Windows.InputDevices
 
                     if (fireReport)
                     {
-                        Report?.Invoke(this, EventArgs.Empty);
+                        try
+                        {
+                            Report?.Invoke(this, EventArgs.Empty);
+                        }
+                        catch (Exception ex)
+                        {
+                            LogInputThreadError("report processing", ex);
+                        }
                     }
 
                     UpdateRumble();
@@ -390,15 +397,7 @@ namespace DS4Windows.InputDevices
 
                     if (hasInputEvts)
                     {
-                        lock (eventQueueLock)
-                        {
-                            for (int actInd = 0, actLen = eventQueue.Count; actInd < actLen; actInd++)
-                            {
-                                eventQueue.Dequeue().Invoke();
-                            }
-
-                            hasInputEvts = false;
-                        }
+                        RunQueuedEvents();
                     }
                 }
             }

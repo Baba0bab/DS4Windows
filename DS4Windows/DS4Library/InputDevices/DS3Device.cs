@@ -88,7 +88,7 @@ namespace DS4Windows.InputDevices
 
             if (ds4Input == null)
             {
-                ds4Input = new Thread(ReadInput);
+                ds4Input = new Thread(() => RunInputThread(ReadInput));
                 ds4Input.Priority = ThreadPriority.AboveNormal;
                 ds4Input.Name = "DS3 Input thread: " + Mac;
                 ds4Input.IsBackground = true;
@@ -222,7 +222,14 @@ namespace DS4Windows.InputDevices
                         if (tempCharging != charging)
                         {
                             charging = tempCharging;
-                            ChargingChanged?.Invoke(this, EventArgs.Empty);
+                            try
+                            {
+                                ChargingChanged?.Invoke(this, EventArgs.Empty);
+                            }
+                            catch (Exception ex)
+                            {
+                                LogInputThreadError("charging change", ex);
+                            }
                         }
 
                         tempFull = tempByte == 0xEF; // Check for Full status
@@ -262,7 +269,14 @@ namespace DS4Windows.InputDevices
                         if (tempBattery != battery)
                         {
                             battery = tempBattery;
-                            BatteryChanged?.Invoke(this, EventArgs.Empty);
+                            try
+                            {
+                                BatteryChanged?.Invoke(this, EventArgs.Empty);
+                            }
+                            catch (Exception ex)
+                            {
+                                LogInputThreadError("battery change", ex);
+                            }
                             outputDirty = true;
                         }
 
@@ -318,6 +332,9 @@ namespace DS4Windows.InputDevices
                     cState.ds4Timestamp = (ushort)((tempStamp / 16) % ushort.MaxValue);
                     timeStampPrevious = tempStamp;
 
+                    // The pointer reads 8 bytes from there: a shorter report from
+                    // another driver would be read past its end
+                    if (featureReport.Length >= 41 + reportOffset + 8)
                     fixed (byte* pbInput = &featureReport[41+reportOffset], pbGyro = gyro, pbAccel = accel)
                     {
                         for (int i = 0; i < 6; i++)
@@ -401,7 +418,14 @@ namespace DS4Windows.InputDevices
 
                     if (fireReport)
                     {
-                        Report?.Invoke(this, EventArgs.Empty);
+                        try
+                        {
+                            Report?.Invoke(this, EventArgs.Empty);
+                        }
+                        catch (Exception ex)
+                        {
+                            LogInputThreadError("report processing", ex);
+                        }
                     }
 
                     PrepareOutReport();
@@ -425,17 +449,7 @@ namespace DS4Windows.InputDevices
 
                     if (hasInputEvts)
                     {
-                        lock (eventQueueLock)
-                        {
-                            Action tempAct = null;
-                            for (int actInd = 0, actLen = eventQueue.Count; actInd < actLen; actInd++)
-                            {
-                                tempAct = eventQueue.Dequeue();
-                                tempAct.Invoke();
-                            }
-
-                            hasInputEvts = false;
-                        }
+                        RunQueuedEvents();
                     }
                 }
             }

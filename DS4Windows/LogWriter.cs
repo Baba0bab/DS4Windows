@@ -42,12 +42,11 @@ namespace DS4WinWPF
 
             try
             {
-                StreamWriter stream = new StreamWriter(filename);
+                using StreamWriter stream = new StreamWriter(filename);
                 foreach(string line in outputLines)
                 {
                     stream.WriteLine(line);
                 }
-                stream.Close();
             }
             catch { }
         }

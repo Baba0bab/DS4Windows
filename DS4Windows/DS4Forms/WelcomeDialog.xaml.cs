@@ -132,25 +132,124 @@ namespace DS4WinWPF.DS4Forms
 
         private void FinishedBtn_Click(object sender, RoutedEventArgs e)
         {
-            monitorTimer.Stop();
+            // No timer when nothing was installed: Finished used to crash then
+            monitorTimer?.Stop();
             monitorTimer = null;
 
             this.Close();
         }
 
+        /// <summary>
+        /// Delete a leftover installer file. A file still held by a previous
+        /// installer is left in place instead of crashing
+        /// </summary>
+        private static void TryDeleteFile(string path)
+        {
+            try
+            {
+                if (File.Exists(path))
+                {
+                    File.Delete(path);
+                }
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+            }
+        }
+
+        /// <summary>
+        /// Download an installer to the temporary folder and start it.
+        /// Returns null when the download failed or the administrator prompt
+        /// was declined: those used to crash DS4Windows
+        /// </summary>
+        private async System.Threading.Tasks.Task<Process> DownloadAndLaunchInstallerAsync(string url,
+            string fileName, IProgress<ICopyProgress> progress)
+        {
+            string tempFilename = Path.Combine(Path.GetTempPath(), $"{fileName}.tmp");
+            string finalFilename = Path.Combine(Path.GetTempPath(), fileName);
+            try
+            {
+                TryDeleteFile(tempFilename);
+                TryDeleteFile(finalFilename);
+
+                bool success;
+                using (var downloadStream = new FileStream(tempFilename, FileMode.Create))
+                {
+                    HttpResponseMessage response = await App.requestClient.GetAsync(url,
+                        downloadStream, progress);
+                    success = response.IsSuccessStatusCode;
+                }
+
+                if (!success)
+                {
+                    TryDeleteFile(tempFilename);
+                    return null;
+                }
+
+                File.Move(tempFilename, finalFilename, true);
+
+                ProcessStartInfo startInfo = new ProcessStartInfo(finalFilename);
+                startInfo.UseShellExecute = true; // Needed to run program as admin
+                return Process.Start(startInfo);
+            }
+            catch (Exception ex) when (ex is HttpRequestException || ex is IOException ||
+                ex is UnauthorizedAccessException || ex is System.ComponentModel.Win32Exception ||
+                ex is OperationCanceledException || ex is InvalidOperationException)
+            {
+                // No network, file held by another program, or administrator
+                // prompt declined
+                TryDeleteFile(tempFilename);
+                return null;
+            }
+        }
+
+        /// <summary>
+        /// Check every second whether the installer has exited, then report
+        /// the result. Errors end the check and give the buttons back
+        /// </summary>
+        private void StartInstallMonitor(string fileName, Func<bool> isInstalled,
+            System.Windows.Controls.Button button)
+        {
+            monitorTimer = new NonFormTimer();
+            monitorTimer.Elapsed += (sender, e) =>
+            {
+                NonFormTimer timer = (NonFormTimer)sender;
+                timer.Stop();
+                bool finished = false;
+                bool installed = false;
+                try
+                {
+                    if (monitorProc == null || monitorProc.HasExited)
+                    {
+                        installed = isInstalled();
+                        TryDeleteFile(Path.Combine(Path.GetTempPath(), fileName));
+                        finished = true;
+                    }
+                }
+                catch (Exception)
+                {
+                    // Process or driver state could not be read
+                    finished = true;
+                }
+
+                if (!finished)
+                {
+                    timer.Start();
+                    return;
+                }
+
+                Dispatcher.BeginInvoke((Action)(() =>
+                {
+                    button.Content = installed ? Properties.Resources.InstallComplete :
+                        Properties.Resources.InstallFailed;
+                    EnableControls(true);
+                }));
+            };
+            monitorTimer.Start();
+        }
+
         private void VigemInstallBtn_Click(object sender, RoutedEventArgs e)
         {
-            string tempFilePath = Path.Combine(Path.GetTempPath(), $"{installFileName}");
-            if (File.Exists(tempFilePath))
-            {
-                File.Delete(tempFilePath);
-            }
-
-            if (File.Exists(tempInstFileName))
-            {
-                File.Delete(tempInstFileName);
-            }
-
             EnableControls(false);
             ViGEmDownloadLaunch();
 
@@ -174,38 +273,18 @@ namespace DS4WinWPF.DS4Forms
                 //Console.WriteLine(x.PercentComplete.ToString("P"));
             });
 
-            string finalFilename = Path.Combine(Path.GetTempPath(), $"{installFileName}");
-            bool success = false;
-            using (var downloadStream = new FileStream(tempInstFileName, FileMode.CreateNew))
+            monitorProc = await DownloadAndLaunchInstallerAsync(installDL, installFileName, progress);
+            if (monitorProc != null)
             {
-                HttpResponseMessage response = await App.requestClient.GetAsync(installDL,
-                    downloadStream, progress);
-                success = response.IsSuccessStatusCode;
-            }
-
-            if (success)
-            {
-                File.Move(tempInstFileName, finalFilename);
-            }
-            success = false; // Reset for later check
-
-            if (File.Exists(finalFilename))
-            {
-                //vigemInstallBtn.Content = Properties.Resources.OpeningInstaller;
-                ProcessStartInfo startInfo = new ProcessStartInfo(finalFilename);
-                startInfo.UseShellExecute = true; // Needed to run program as admin
-                monitorProc = Process.Start(startInfo);
                 vigemInstallBtn.Content = Properties.Resources.Installing;
-                success = true;
-            }
-
-            if (success)
-            {
                 EnableControls(false);
 
-                monitorTimer = new NonFormTimer();
-                monitorTimer.Elapsed += ViGEmInstallTimer_Tick;
-                monitorTimer.Start();
+                StartInstallMonitor(installFileName, () =>
+                {
+                    // Retrieve info about installed ViGEmBus device if found
+                    DS4Windows.Global.RefreshViGEmBusInfo();
+                    return DS4Windows.Global.IsViGEmBusInstalled();
+                }, vigemInstallBtn);
             }
             else
             {
@@ -214,67 +293,37 @@ namespace DS4WinWPF.DS4Forms
             }
         }
 
-        private void ViGEmInstallTimer_Tick(object sender, System.Timers.ElapsedEventArgs e)
-        {
-            ((NonFormTimer)sender).Stop();
-            bool finished = false;
-            if (monitorProc != null && monitorProc.HasExited)
-            {
-                // Retrieve info about installed ViGEmBus device if found
-                DS4Windows.Global.RefreshViGEmBusInfo();
-                if (DS4Windows.Global.IsViGEmBusInstalled())
-                {
-                    Dispatcher.BeginInvoke((Action)(() =>
-                    {
-                        vigemInstallBtn.Content = Properties.Resources.InstallComplete;
-                        EnableControls(true);
-                    }));
-                }
-                else
-                {
-                    Dispatcher.BeginInvoke((Action)(() =>
-                    {
-                        vigemInstallBtn.Content = Properties.Resources.InstallFailed;
-                        EnableControls(true);
-                    }), null);
-                }
-
-                string currentFilePath = Path.Combine(Path.GetTempPath(), $"{installFileName}");
-                File.Delete(currentFilePath);
-                ((NonFormTimer)sender).Stop();
-                finished = true;
-            }
-
-            if (!finished)
-            {
-                ((NonFormTimer)sender).Start();
-            }
-        }
-
         private void Step2Btn_Click(object sender, RoutedEventArgs e)
         {
-            Process.Start("http://www.microsoft.com/accessories/en-gb/d/xbox-360-controller-for-windows");
+            // A web address needs the shell: Process.Start(url) alone always
+            // failed on .NET and crashed DS4Windows
+            OpenWithShell("http://www.microsoft.com/accessories/en-gb/d/xbox-360-controller-for-windows");
         }
 
         private void BluetoothSetLink_Click(object sender, RoutedEventArgs e)
         {
-            Process.Start("control", "bthprops.cpl");
+            try
+            {
+                using Process temp = Process.Start("control", "bthprops.cpl");
+            }
+            catch (Exception ex) when (ex is System.ComponentModel.Win32Exception || ex is InvalidOperationException)
+            {
+            }
+        }
+
+        private static void OpenWithShell(string target)
+        {
+            try
+            {
+                using Process temp = Process.Start(new ProcessStartInfo(target) { UseShellExecute = true });
+            }
+            catch (Exception ex) when (ex is System.ComponentModel.Win32Exception || ex is InvalidOperationException)
+            {
+            }
         }
 
         private void HidHideInstall_Click(object sender, RoutedEventArgs e)
         {
-            string tempFilePath = Path.Combine(Path.GetTempPath(), $"{InstHidHideFileNameX64}");
-            if (File.Exists(tempFilePath))
-            {
-                File.Delete(tempFilePath);
-            }
-
-            string tempInstHidFileName = Path.Combine(Path.GetTempPath(), $"{InstHidHideFileNameX64}.tmp");
-            if (File.Exists(tempInstHidFileName))
-            {
-                File.Delete(tempInstHidFileName);
-            }
-
             EnableControls(false);
             HidHideDownloadLaunch();
         }
@@ -291,37 +340,12 @@ namespace DS4WinWPF.DS4Forms
                 //Console.WriteLine(x.PercentComplete.ToString("P"));
             });
 
-            string tempInstHidFileName = Path.Combine(Path.GetTempPath(), $"{InstHidHideFileNameX64}.tmp");
-            string finalFilename = Path.Combine(Path.GetTempPath(), $"{InstHidHideFileNameX64}");
-            bool success = false;
-            using (var downloadStream = new FileStream(tempInstHidFileName, FileMode.CreateNew))
+            monitorProc = await DownloadAndLaunchInstallerAsync(InstallerHidHideX64, InstHidHideFileNameX64, progress);
+            if (monitorProc != null)
             {
-                HttpResponseMessage response = await App.requestClient.GetAsync(InstallerHidHideX64,
-                    downloadStream, progress);
-                success = response.IsSuccessStatusCode;
-            }
-
-            if (success)
-            {
-                File.Move(tempInstHidFileName, finalFilename);
-            }
-            success = false; // Reset for later check
-
-            if (File.Exists(finalFilename))
-            {
-                //vigemInstallBtn.Content = Properties.Resources.OpeningInstaller;
-                ProcessStartInfo startInfo = new ProcessStartInfo(finalFilename);
-                startInfo.UseShellExecute = true; // Needed to run program as admin
-                monitorProc = Process.Start(startInfo);
                 hidHideInstallBtn.Content = Properties.Resources.Installing;
-                success = true;
-            }
-
-            if (success)
-            {
-                monitorTimer = new NonFormTimer();
-                monitorTimer.Elapsed += HidHideInstallTimer_Elapsed;
-                monitorTimer.Start();
+                StartInstallMonitor(InstHidHideFileNameX64, DS4Windows.Global.IsHidHideInstalled,
+                    hidHideInstallBtn);
             }
             else
             {
@@ -330,56 +354,8 @@ namespace DS4WinWPF.DS4Forms
             }
         }
 
-        private void HidHideInstallTimer_Elapsed(object sender,
-            System.Timers.ElapsedEventArgs e)
-        {
-            ((NonFormTimer)sender).Stop();
-            bool finished = false;
-            if (monitorProc != null && monitorProc.HasExited)
-            {
-                if (DS4Windows.Global.IsHidHideInstalled())
-                {
-                    Dispatcher.BeginInvoke((Action)(() =>
-                    {
-                        hidHideInstallBtn.Content = Properties.Resources.InstallComplete;
-                        EnableControls(true);
-                    }));
-                }
-                else
-                {
-                    Dispatcher.BeginInvoke((Action)(() =>
-                    {
-                        hidHideInstallBtn.Content = Properties.Resources.InstallFailed;
-                        EnableControls(true);
-                    }), null);
-                }
-
-                string currentFilePath = Path.Combine(Path.GetTempPath(), $"{InstHidHideFileNameX64}");
-                File.Delete(currentFilePath);
-                ((NonFormTimer)sender).Stop();
-                finished = true;
-            }
-
-            if (!finished)
-            {
-                ((NonFormTimer)sender).Start();
-            }
-        }
-
         private void FakerInputInstallBtn_Click(object sender, RoutedEventArgs e)
         {
-            string tempFilePath = Path.Combine(Path.GetTempPath(), $"{installFileName}");
-            if (File.Exists(tempFilePath))
-            {
-                File.Delete(tempFilePath);
-            }
-
-            string tempInstFakerInputName = Path.Combine(Path.GetTempPath(), $"{instFakerInputFileName}.tmp");
-            if (File.Exists(tempInstFakerInputName))
-            {
-                File.Delete(tempInstFakerInputName);
-            }
-
             EnableControls(false);
             FakerInputDownloadLaunch();
         }
@@ -396,79 +372,17 @@ namespace DS4WinWPF.DS4Forms
                 //Console.WriteLine(x.PercentComplete.ToString("P"));
             });
 
-            string tempInstFakerInputFileName = Path.Combine(Path.GetTempPath(),
-                $"{instFakerInputFileName}.tmp");
-            string finalFilename = Path.Combine(Path.GetTempPath(), $"{instFakerInputFileName}");
-            bool success = false;
-            using (var downloadStream = new FileStream(tempInstFakerInputFileName, FileMode.CreateNew))
+            monitorProc = await DownloadAndLaunchInstallerAsync(installFakerInputDL, instFakerInputFileName, progress);
+            if (monitorProc != null)
             {
-                HttpResponseMessage response = await App.requestClient.GetAsync(installFakerInputDL,
-                    downloadStream, progress);
-                success = response.IsSuccessStatusCode;
-            }
-
-            if (success)
-            {
-                File.Move(tempInstFakerInputFileName, finalFilename);
-            }
-            success = false; // Reset for later check
-
-            if (File.Exists(finalFilename))
-            {
-                //vigemInstallBtn.Content = Properties.Resources.OpeningInstaller;
-                ProcessStartInfo startInfo = new ProcessStartInfo(finalFilename);
-                startInfo.UseShellExecute = true; // Needed to run program as admin
-                monitorProc = Process.Start(startInfo);
                 fakerInputInstallBtn.Content = Properties.Resources.Installing;
-                success = true;
-            }
-
-            if (success)
-            {
-                monitorTimer = new NonFormTimer();
-                monitorTimer.Elapsed += FakerInputInstallTimer_Elapsed;
-                monitorTimer.Start();
+                StartInstallMonitor(instFakerInputFileName, DS4Windows.Global.IsFakerInputInstalled,
+                    fakerInputInstallBtn);
             }
             else
             {
                 fakerInputInstallBtn.Content = Properties.Resources.InstallFailed;
                 EnableControls(true);
-            }
-        }
-
-        private void FakerInputInstallTimer_Elapsed(object sender,
-            System.Timers.ElapsedEventArgs e)
-        {
-            ((NonFormTimer)sender).Stop();
-            bool finished = false;
-            if (monitorProc != null && monitorProc.HasExited)
-            {
-                if (DS4Windows.Global.IsFakerInputInstalled())
-                {
-                    Dispatcher.BeginInvoke((Action)(() =>
-                    {
-                        fakerInputInstallBtn.Content = Properties.Resources.InstallComplete;
-                        EnableControls(true);
-                    }));
-                }
-                else
-                {
-                    Dispatcher.BeginInvoke((Action)(() =>
-                    {
-                        fakerInputInstallBtn.Content = Properties.Resources.InstallFailed;
-                        EnableControls(true);
-                    }), null);
-                }
-
-                string currentFilePath = Path.Combine(Path.GetTempPath(), $"{instFakerInputFileName}");
-                File.Delete(currentFilePath);
-                ((NonFormTimer)sender).Stop();
-                finished = true;
-            }
-
-            if (!finished)
-            {
-                ((NonFormTimer)sender).Start();
             }
         }
 

@@ -78,7 +78,26 @@ namespace DS4WinWPF.DS4Forms
         {
             ds4.Stop();
 
-            recordBoxVM.ProcessDS4Tick();
+            try
+            {
+                // Macro steps and the pressed keys are also changed by keyboard
+                // and mouse events on the UI thread: changing them from this
+                // timer thread at the same time could corrupt them
+                Dispatcher.Invoke(() =>
+                {
+                    if (recordBoxVM.Recording)
+                        recordBoxVM.ProcessDS4Tick();
+                });
+            }
+            catch (OperationCanceledException)
+            {
+                // Window closing
+                return;
+            }
+            catch (Exception ex)
+            {
+                DS4Windows.AppLogger.LogException("Error while recording controller input in a macro", ex);
+            }
 
             if (recordBoxVM.Recording)
             {
@@ -128,7 +147,7 @@ namespace DS4WinWPF.DS4Forms
         {
             if (!recordBoxVM.Recording)
             {
-                if (recordBoxVM.MacroStepIndex >= 0)
+                if (recordBoxVM.MacroStepIndex >= 0 && recordBoxVM.MacroStepIndex < recordBoxVM.MacroSteps.Count)
                 {
                     MacroStepItem item = recordBoxVM.MacroSteps[recordBoxVM.MacroStepIndex];
                     recordBtn.Content = $"Record Before {item.Step.Name}";
@@ -327,7 +346,14 @@ namespace DS4WinWPF.DS4Forms
             if (dialog.ShowDialog() == true)
             {
                 //recordBoxVM.MacroSteps.Clear();
-                recordBoxVM.SavePreset(dialog.FileName);
+                try
+                {
+                    recordBoxVM.SavePreset(dialog.FileName);
+                }
+                catch (Exception ex) when (ex is System.IO.IOException || ex is UnauthorizedAccessException)
+                {
+                    System.Windows.MessageBox.Show(ex.Message, "DS4Windows", MessageBoxButton.OK, MessageBoxImage.Error);
+                }
             }
         }
 
@@ -390,23 +416,28 @@ namespace DS4WinWPF.DS4Forms
 
         private void MacroListBox_MouseDoubleClick(object sender, MouseButtonEventArgs e)
         {
-            if (recordBoxVM.MacroStepIndex >= 0)
+            if (recordBoxVM.MacroStepIndex >= 0 && recordBoxVM.MacroStepIndex < recordBoxVM.MacroSteps.Count)
             {
                 MacroStepItem item = recordBoxVM.MacroSteps[recordBoxVM.MacroStepIndex];
                 if (item.Step.ActType == DS4Windows.MacroStep.StepType.Wait)
                 {
-                    ListBoxItem lbitem = macroListBox.ItemContainerGenerator.ContainerFromIndex(recordBoxVM.MacroStepIndex)
-                        as ListBoxItem;
-                    lbitem.ContentTemplate = this.FindResource("EditTemplate") as DataTemplate;
-                    recordBoxVM.EditMacroIndex = recordBoxVM.MacroStepIndex;
+                    // No container when the item is not generated yet
+                    if (macroListBox.ItemContainerGenerator.ContainerFromIndex(recordBoxVM.MacroStepIndex)
+                        is ListBoxItem lbitem)
+                    {
+                        lbitem.ContentTemplate = this.FindResource("EditTemplate") as DataTemplate;
+                        recordBoxVM.EditMacroIndex = recordBoxVM.MacroStepIndex;
+                    }
                 }
                 else if (item.Step.OutputType == DS4Windows.MacroStep.StepOutput.Rumble &&
                     item.Step.ActType == DS4Windows.MacroStep.StepType.ActDown)
                 {
-                    ListBoxItem lbitem = macroListBox.ItemContainerGenerator.ContainerFromIndex(recordBoxVM.MacroStepIndex)
-                        as ListBoxItem;
-                    lbitem.ContentTemplate = this.FindResource("EditRumbleTemplate") as DataTemplate;
-                    recordBoxVM.EditMacroIndex = recordBoxVM.MacroStepIndex;
+                    if (macroListBox.ItemContainerGenerator.ContainerFromIndex(recordBoxVM.MacroStepIndex)
+                        is ListBoxItem lbitem)
+                    {
+                        lbitem.ContentTemplate = this.FindResource("EditRumbleTemplate") as DataTemplate;
+                        recordBoxVM.EditMacroIndex = recordBoxVM.MacroStepIndex;
+                    }
                 }
                 else if (item.Step.OutputType == DS4Windows.MacroStep.StepOutput.Lightbar &&
                     item.Step.ActType == DS4Windows.MacroStep.StepType.ActDown)
@@ -436,9 +467,12 @@ namespace DS4WinWPF.DS4Forms
         {
             if (recordBoxVM.EditMacroIndex >= 0)
             {
-                ListBoxItem lbitem = macroListBox.ItemContainerGenerator.ContainerFromIndex(recordBoxVM.EditMacroIndex)
-                        as ListBoxItem;
-                lbitem.ContentTemplate = this.FindResource("DisplayTemplate") as DataTemplate;
+                if (macroListBox.ItemContainerGenerator.ContainerFromIndex(recordBoxVM.EditMacroIndex)
+                        is ListBoxItem lbitem)
+                {
+                    lbitem.ContentTemplate = this.FindResource("DisplayTemplate") as DataTemplate;
+                }
+
                 recordBoxVM.EditMacroIndex = -1;
             }
         }
@@ -447,8 +481,18 @@ namespace DS4WinWPF.DS4Forms
         {
             ListBoxItem lbitem = macroListBox.ItemContainerGenerator.ContainerFromIndex(recordBoxVM.EditMacroIndex)
                         as ListBoxItem;
-            ContentPresenter contentPresenter = UtilMethods.FindVisualChild<ContentPresenter>(lbitem);
-            DataTemplate oldDataTemplate = contentPresenter.ContentTemplate;
+            ContentPresenter contentPresenter = lbitem != null ?
+                UtilMethods.FindVisualChild<ContentPresenter>(lbitem) : null;
+            DataTemplate oldDataTemplate = contentPresenter?.ContentTemplate;
+            // The edited step can be gone (list cleared) or not displayed
+            if (oldDataTemplate == null || recordBoxVM.EditMacroIndex >= recordBoxVM.MacroSteps.Count)
+            {
+                if (lbitem != null)
+                    lbitem.ContentTemplate = this.FindResource("DisplayTemplate") as DataTemplate;
+
+                recordBoxVM.EditMacroIndex = -1;
+                return;
+            }
 
             MacroStepItem item = recordBoxVM.MacroSteps[recordBoxVM.EditMacroIndex];
             if (item.Step.ActType == DS4Windows.MacroStep.StepType.Wait)
@@ -457,7 +501,7 @@ namespace DS4WinWPF.DS4Forms
                 if (integerUpDown != null)
                 {
                     BindingExpression bindExp = integerUpDown.GetBindingExpression(IntegerUpDown.ValueProperty);
-                    bindExp.UpdateSource();
+                    bindExp?.UpdateSource();
                 }
             }
             else if (item.Step.OutputType == DS4Windows.MacroStep.StepOutput.Rumble)
@@ -467,10 +511,10 @@ namespace DS4WinWPF.DS4Forms
                 if (heavyRumble != null && lightRumble != null)
                 {
                     BindingExpression bindExp = heavyRumble.GetBindingExpression(IntegerUpDown.ValueProperty);
-                    bindExp.UpdateSource();
+                    bindExp?.UpdateSource();
 
                     bindExp = lightRumble.GetBindingExpression(IntegerUpDown.ValueProperty);
-                    bindExp.UpdateSource();
+                    bindExp?.UpdateSource();
                 }
             }
 
@@ -501,13 +545,23 @@ namespace DS4WinWPF.DS4Forms
             dialog.Filter = "Text Documents (*.txt)|*.txt";
             dialog.Title = "Select Preset File";
             dialog.InitialDirectory = $"{DS4Windows.Global.appdatapath}\\Macros";
-            if (dialog.ShowDialog() == true)
+            try
             {
-                recordBoxVM.MacroSteps.Clear();
-                recordBoxVM.LoadPresetFromFile(dialog.FileName);
+                if (dialog.ShowDialog() == true)
+                {
+                    recordBoxVM.MacroSteps.Clear();
+                    recordBoxVM.LoadPresetFromFile(dialog.FileName);
+                }
             }
-
-            macroListBox.ItemsSource = recordBoxVM.MacroSteps;
+            catch (Exception ex) when (ex is System.IO.IOException || ex is UnauthorizedAccessException)
+            {
+                System.Windows.MessageBox.Show(ex.Message, "DS4Windows", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+            finally
+            {
+                // Always give the list back its steps
+                macroListBox.ItemsSource = recordBoxVM.MacroSteps;
+            }
         }
 
         private void WaitIUD_KeyDown(object sender, KeyEventArgs e)
@@ -515,12 +569,15 @@ namespace DS4WinWPF.DS4Forms
             if (e.Key == Key.Enter)
             {
                 IntegerUpDown integerUpDown = sender as IntegerUpDown;
-                BindingExpression bindExp = integerUpDown.GetBindingExpression(IntegerUpDown.ValueProperty);
-                bindExp.UpdateSource();
+                BindingExpression bindExp = integerUpDown?.GetBindingExpression(IntegerUpDown.ValueProperty);
+                bindExp?.UpdateSource();
 
-                ListBoxItem lbitem = macroListBox.ItemContainerGenerator.ContainerFromIndex(recordBoxVM.EditMacroIndex)
-                        as ListBoxItem;
-                lbitem.ContentTemplate = this.FindResource("DisplayTemplate") as DataTemplate;
+                if (macroListBox.ItemContainerGenerator.ContainerFromIndex(recordBoxVM.EditMacroIndex)
+                        is ListBoxItem lbitem)
+                {
+                    lbitem.ContentTemplate = this.FindResource("DisplayTemplate") as DataTemplate;
+                }
+
                 recordBoxVM.EditMacroIndex = -1;
             }
         }
@@ -590,10 +647,16 @@ namespace DS4WinWPF.DS4Forms
                     default: value = 0; break;
                 }
 
-                DS4Windows.MacroStep step = new DS4Windows.MacroStep(value, DS4Windows.MacroParser.macroInputNames[value],
+                if (!DS4Windows.MacroParser.macroInputNames.TryGetValue(value, out string buttonName))
+                    return;
+
+                DS4Windows.MacroStep step = new DS4Windows.MacroStep(value, buttonName,
                             DS4Windows.MacroStep.StepType.ActDown, DS4Windows.MacroStep.StepOutput.Button);
                 recordBoxVM.AddMacroStep(step);
-                recordBoxVM.KeysdownMap.Add(value, true);
+                // The release can happen outside the window and never reach
+                // this control: the button is then pressed again while still
+                // marked as down
+                recordBoxVM.KeysdownMap[value] = true;
                 e.Handled = true;
             }
         }
@@ -613,7 +676,10 @@ namespace DS4WinWPF.DS4Forms
                     default: value = 0; break;
                 }
 
-                DS4Windows.MacroStep step = new DS4Windows.MacroStep(value, DS4Windows.MacroParser.macroInputNames[value],
+                if (!DS4Windows.MacroParser.macroInputNames.TryGetValue(value, out string buttonName))
+                    return;
+
+                DS4Windows.MacroStep step = new DS4Windows.MacroStep(value, buttonName,
                             DS4Windows.MacroStep.StepType.ActUp, DS4Windows.MacroStep.StepOutput.Button);
                 recordBoxVM.AddMacroStep(step);
                 recordBoxVM.KeysdownMap.Remove(value);

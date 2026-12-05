@@ -463,7 +463,7 @@ namespace DS4Windows.InputDevices
                 //    ds4Output.Start();
                 //}
 
-                ds4Input = new Thread(ReadInput);
+                ds4Input = new Thread(() => RunInputThread(ReadInput));
                 ds4Input.Priority = ThreadPriority.AboveNormal;
                 ds4Input.Name = "DualSense Input thread: " + Mac;
                 ds4Input.IsBackground = true;
@@ -733,7 +733,14 @@ namespace DS4Windows.InputDevices
                         if (tempCharging != charging)
                         {
                             charging = tempCharging;
-                            ChargingChanged?.Invoke(this, EventArgs.Empty);
+                            try
+                            {
+                                ChargingChanged?.Invoke(this, EventArgs.Empty);
+                            }
+                            catch (Exception ex)
+                            {
+                                LogInputThreadError("charging change", ex);
+                            }
                         }
 
                         tempByte = inputReport[53 + reportOffset];
@@ -754,7 +761,14 @@ namespace DS4Windows.InputDevices
                         if (tempBattery != battery)
                         {
                             battery = tempBattery;
-                            BatteryChanged?.Invoke(this, EventArgs.Empty);
+                            try
+                            {
+                                BatteryChanged?.Invoke(this, EventArgs.Empty);
+                            }
+                            catch (Exception ex)
+                            {
+                                LogInputThreadError("battery change", ex);
+                            }
                         }
 
                         cState.Battery = (byte)battery;
@@ -939,7 +953,14 @@ namespace DS4Windows.InputDevices
 
                     if (fireReport)
                     {
-                        Report?.Invoke(this, EventArgs.Empty);
+                        try
+                        {
+                            Report?.Invoke(this, EventArgs.Empty);
+                        }
+                        catch (Exception ex)
+                        {
+                            LogInputThreadError("report processing", ex);
+                        }
                     }
 
                     PrepareOutReport();
@@ -963,17 +984,7 @@ namespace DS4Windows.InputDevices
 
                     if (hasInputEvts)
                     {
-                        lock (eventQueueLock)
-                        {
-                            Action tempAct = null;
-                            for (int actInd = 0, actLen = eventQueue.Count; actInd < actLen; actInd++)
-                            {
-                                tempAct = eventQueue.Dequeue();
-                                tempAct.Invoke();
-                            }
-
-                            hasInputEvts = false;
-                        }
+                        RunQueuedEvents();
                     }
                 }
             }

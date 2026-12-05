@@ -40,16 +40,25 @@ namespace DS4WinWPF.DS4Control
             string output_path = Path.Combine(Global.appdatapath, CONFIG_FILENAME);
             if (File.Exists(output_path))
             {
-                XmlSerializer serializer = new XmlSerializer(typeof(OutputSlotPersistDTO));
-                using StreamReader sr = new StreamReader(output_path);
                 try
                 {
+                    XmlSerializer serializer = new XmlSerializer(typeof(OutputSlotPersistDTO));
+                    using StreamReader sr = new StreamReader(output_path);
                     OutputSlotPersistDTO dto = serializer.Deserialize(sr) as OutputSlotPersistDTO;
-                    dto.MapTo(slotManager);
-                    result = true;
+                    if (dto != null)
+                    {
+                        dto.MapTo(slotManager);
+                        result = true;
+                    }
                 }
                 catch (InvalidOperationException)
                 {
+                    result = false;
+                }
+                catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+                {
+                    // Held by another program: start without the saved slot settings
+                    AppLogger.LogToGui($"Could not read {CONFIG_FILENAME}: {e.Message}", true);
                     result = false;
                 }
             }

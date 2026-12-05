@@ -251,8 +251,7 @@ namespace DS4WinWPF
             window.IsInitialShow = false;
 
             // Set up hooks for IPC command calls
-            HwndSource source = PresentationSource.FromVisual(window) as HwndSource;
-            CreateIPCClassNameMMF(source.Handle);
+            CreateIPCClassNameMMF(new WindowInteropHelper(window).Handle);
 
             window.CheckMinStatus();
 
@@ -268,51 +267,91 @@ namespace DS4WinWPF
 
             rootHub.LoadPermanentSlotsConfig();
             window.LateChecks(parser);
+            startupCompleted = true;
         }
 
         private void CurrentDomain_UnhandledException(object sender, UnhandledExceptionEventArgs e)
         {
-            if (!Current.Dispatcher.CheckAccess())
+            // The process is ending. Nothing here may throw: that would hide the
+            // original error from the log
+            Exception exp = e.ExceptionObject as Exception;
+            string message = exp?.Message ?? e.ExceptionObject?.ToString();
+            bool onUiThread = Dispatcher.CheckAccess();
+            if (!onUiThread || e.IsTerminating)
             {
-                Logger logger = logHolder.Logger;
-                Exception exp = e.ExceptionObject as Exception;
-                logger.Error($"Thread App Crashed with message {exp.Message}");
-                logger.Error(exp.ToString());
-                //LogManager.Flush();
-                //LogManager.Shutdown();
-                if (e.IsTerminating)
+                try
                 {
-                    Dispatcher.Invoke(() =>
+                    Logger logger = logHolder?.Logger ?? LogManager.GetCurrentClassLogger();
+                    logger.Error($"{(onUiThread ? "Thread" : "Thread App")} Crashed with message {message}");
+                    logger.Error(exp?.ToString() ?? message);
+                }
+                catch (Exception) { }
+            }
+
+            if (e.IsTerminating)
+            {
+                try
+                {
+                    if (onUiThread)
                     {
                         rootHub?.PrepareAbort();
                         CleanShutdown();
-                    });
+                    }
+                    else
+                    {
+                        Dispatcher.Invoke(() =>
+                        {
+                            rootHub?.PrepareAbort();
+                            CleanShutdown();
+                        });
+                    }
                 }
-            }
-            else
-            {
-                Logger logger = logHolder.Logger;
-                Exception exp = e.ExceptionObject as Exception;
-                if (e.IsTerminating)
-                {
-                    logger.Error($"Thread Crashed with message {exp.Message}");
-                    logger.Error(exp.ToString());
-
-                    rootHub?.PrepareAbort();
-                    CleanShutdown();
-                }
+                catch (Exception) { }
             }
         }
 
+        // Interface errors counted to detect one that repeats endlessly
+        private int uiErrorCount;
+        // Errors are only kept from closing DS4Windows once it is fully started:
+        // an error during startup would leave a running process with no window
+        // that also blocks starting DS4Windows again
+        private bool startupCompleted;
+        private DateTime uiErrorPeriodStart = DateTime.MinValue;
+        private const int UI_ERROR_MAX_COUNT = 20;
+        private static readonly TimeSpan UI_ERROR_PERIOD = TimeSpan.FromSeconds(10);
+
         private void App_DispatcherUnhandledException(object sender, System.Windows.Threading.DispatcherUnhandledExceptionEventArgs e)
         {
-            //Debug.WriteLine("App Crashed");
-            //Debug.WriteLine(e.Exception.StackTrace);
-            Logger logger = logHolder.Logger;
+            Logger logger = logHolder?.Logger ?? LogManager.GetCurrentClassLogger();
             logger.Error($"Thread Crashed with message {e.Exception.Message}");
             logger.Error(e.Exception.ToString());
-            //LogManager.Flush();
-            //LogManager.Shutdown();
+
+            // An error in a window or a button must not close DS4Windows: that
+            // would also cut every controller in use. The error is logged and the
+            // app keeps running, unless it repeats without end (an error while
+            // drawing a window comes back on every frame)
+            DateTime now = DateTime.UtcNow;
+            if (now - uiErrorPeriodStart > UI_ERROR_PERIOD)
+            {
+                uiErrorPeriodStart = now;
+                uiErrorCount = 0;
+            }
+
+            if (!startupCompleted)
+            {
+                logger.Error("Error during startup. Closing DS4Windows");
+                return;
+            }
+
+            uiErrorCount++;
+            if (uiErrorCount > UI_ERROR_MAX_COUNT)
+            {
+                logger.Error("The interface keeps failing. Closing DS4Windows");
+                return;
+            }
+
+            e.Handled = true;
+            DS4Windows.AppLogger.LogToGui($"Interface error, DS4Windows keeps running: {e.Exception.Message}. Details in the log file", true);
         }
 
         private bool CreateConfDirSkeleton()
@@ -674,7 +713,9 @@ namespace DS4WinWPF
                     {
                         int strNullCharIdx;
                         byte[] buffer = new byte[256];
-                        MemoryMappedViewAccessor ipcResultDataMMA = ipcClassNameMMF.CreateViewAccessor(0, buffer.Length);
+                        // The result is in the result file this client created, not in the
+                        // class name file that only the running DS4Windows holds
+                        using MemoryMappedViewAccessor ipcResultDataMMA = ipcResultDataMMF.CreateViewAccessor(0, buffer.Length);
                         ipcResultDataMMA.ReadArray(0, buffer, 0, buffer.Length);
                         strNullCharIdx = Array.FindIndex(buffer, byteVal => byteVal == 0);
                         return ASCIIEncoding.ASCII.GetString(buffer, 0, (strNullCharIdx <= 1 ? 1 : strNullCharIdx));

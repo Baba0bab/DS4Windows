@@ -17,6 +17,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
 using Nefarius.ViGEm.Client;
+using Nefarius.ViGEm.Client.Targets;
 using Nefarius.ViGEm.Client.Targets.DualShock4;
 using System;
 using System.Collections.Generic;
@@ -34,9 +35,12 @@ namespace DS4Windows
 
         public override void ConvertandSendReport(DS4State state, int device)
         {
-            if (!connected) return;
+            // The virtual controller can be unplugged from another thread while this
+            // report is prepared. Work on a local copy, never on a cleared field
+            IDualShock4Controller c = cont;
+            if (!connected || c == null) return;
 
-            //cont.ResetReport();
+            //c.ResetReport();
             ushort tempButtons = 0;
             DualShock4DPadDirection tempDPad = DualShock4DPadDirection.None;
             ushort tempSpecial = 0;
@@ -75,58 +79,58 @@ namespace DS4Windows
                 if (state.Square) tempButtons |= DualShock4Button.Square.Value;
                 if (state.PS) tempSpecial |= DualShock4SpecialButton.Ps.Value;
                 if (state.OutputTouchButton) tempSpecial |= DualShock4SpecialButton.Touchpad.Value;
-                cont.SetButtonsFull(tempButtons);
-                cont.SetSpecialButtonsFull((byte)tempSpecial);
-                cont.SetDPadDirection(tempDPad);
+                c.SetButtonsFull(tempButtons);
+                c.SetSpecialButtonsFull((byte)tempSpecial);
+                c.SetDPadDirection(tempDPad);
                 //report.Buttons = (ushort)tempButtons;
                 //report.SpecialButtons = (byte)tempSpecial;
             }
 
-            cont.LeftTrigger = state.L2;
-            cont.RightTrigger = state.R2;
+            c.LeftTrigger = state.L2;
+            c.RightTrigger = state.R2;
 
             SASteeringWheelEmulationAxisType steeringWheelMappedAxis = Global.GetSASteeringWheelEmulationAxis(device);
             switch (steeringWheelMappedAxis)
             {
                 case SASteeringWheelEmulationAxisType.None:
-                    cont.LeftThumbX = state.LX;
-                    cont.LeftThumbY = state.LY;
-                    cont.RightThumbX = state.RX;
-                    cont.RightThumbY = state.RY;
+                    c.LeftThumbX = state.LX;
+                    c.LeftThumbY = state.LY;
+                    c.RightThumbX = state.RX;
+                    c.RightThumbY = state.RY;
                     break;
 
                 case SASteeringWheelEmulationAxisType.LX:
-                    cont.LeftThumbX = (byte)state.SASteeringWheelEmulationUnit;
-                    cont.LeftThumbY = state.LY;
-                    cont.RightThumbX = state.RX;
-                    cont.RightThumbY = state.RY;
+                    c.LeftThumbX = (byte)state.SASteeringWheelEmulationUnit;
+                    c.LeftThumbY = state.LY;
+                    c.RightThumbX = state.RX;
+                    c.RightThumbY = state.RY;
                     break;
 
                 case SASteeringWheelEmulationAxisType.LY:
-                    cont.LeftThumbX = state.LX;
-                    cont.LeftThumbY = (byte)state.SASteeringWheelEmulationUnit;
-                    cont.RightThumbX = state.RX;
-                    cont.RightThumbY = state.RY;
+                    c.LeftThumbX = state.LX;
+                    c.LeftThumbY = (byte)state.SASteeringWheelEmulationUnit;
+                    c.RightThumbX = state.RX;
+                    c.RightThumbY = state.RY;
                     break;
 
                 case SASteeringWheelEmulationAxisType.RX:
-                    cont.LeftThumbX = state.LX;
-                    cont.LeftThumbY = state.LY;
-                    cont.RightThumbX = (byte)state.SASteeringWheelEmulationUnit;
-                    cont.RightThumbY = state.RY;
+                    c.LeftThumbX = state.LX;
+                    c.LeftThumbY = state.LY;
+                    c.RightThumbX = (byte)state.SASteeringWheelEmulationUnit;
+                    c.RightThumbY = state.RY;
                     break;
 
                 case SASteeringWheelEmulationAxisType.RY:
-                    cont.LeftThumbX = state.LX;
-                    cont.LeftThumbY = state.LY;
-                    cont.RightThumbX = state.RX;
-                    cont.RightThumbY = (byte)state.SASteeringWheelEmulationUnit;
+                    c.LeftThumbX = state.LX;
+                    c.LeftThumbY = state.LY;
+                    c.RightThumbX = state.RX;
+                    c.RightThumbY = (byte)state.SASteeringWheelEmulationUnit;
                     break;
 
                 case SASteeringWheelEmulationAxisType.L2R2:
-                    cont.LeftTrigger = cont.RightTrigger = 0;
-                    if (state.SASteeringWheelEmulationUnit >= 0) cont.LeftTrigger = (Byte)state.SASteeringWheelEmulationUnit;
-                    else cont.RightTrigger = (Byte)state.SASteeringWheelEmulationUnit;
+                    c.LeftTrigger = c.RightTrigger = 0;
+                    if (state.SASteeringWheelEmulationUnit >= 0) c.LeftTrigger = (Byte)state.SASteeringWheelEmulationUnit;
+                    else c.RightTrigger = (Byte)state.SASteeringWheelEmulationUnit;
                     goto case SASteeringWheelEmulationAxisType.None;
 
                 case SASteeringWheelEmulationAxisType.VJoy1X:
@@ -149,15 +153,28 @@ namespace DS4Windows
                     goto case SASteeringWheelEmulationAxisType.None;
             }
 
-            cont.SubmitReport();
+            try
+            {
+                c.SubmitReport();
+            }
+            catch (Exception) when (!connected)
+            {
+                // Unplugged while this report was prepared
+            }
         }
 
         public override void ResetState(bool submit = true)
         {
-            cont.ResetReport();
+            IDualShock4Controller c = cont;
+            if (c == null)
+            {
+                return;
+            }
+
+            c.ResetReport();
             if (submit)
             {
-                cont.SubmitReport();
+                c.SubmitReport();
             }
         }
     }

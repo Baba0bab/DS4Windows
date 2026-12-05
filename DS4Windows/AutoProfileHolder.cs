@@ -55,15 +55,21 @@ namespace DS4WinWPF
             if (!File.Exists(configFile))
                 return;
 
-            XmlSerializer serializer = new XmlSerializer(typeof(AutoProfilesDTO));
-            using StreamReader sr = new StreamReader(configFile);
             try
             {
+                XmlSerializer serializer = new XmlSerializer(typeof(AutoProfilesDTO));
+                using StreamReader sr = new StreamReader(configFile);
                 AutoProfilesDTO dto = serializer.Deserialize(sr) as AutoProfilesDTO;
-                dto.MapTo(this);
+                dto?.MapTo(this);
             }
             catch (InvalidOperationException) {}
             catch (XmlException) {}
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            {
+                // File held by another program (antivirus, cloud sync): start
+                // without auto profiles instead of failing to start
+                AppLogger.LogToGui($"Could not read Auto Profiles.xml: {e.Message}", true);
+            }
         }
 
         public bool Save(string m_Profile)

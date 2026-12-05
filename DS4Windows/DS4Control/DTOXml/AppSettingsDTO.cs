@@ -937,7 +937,8 @@ namespace DS4WinWPF.DS4Control.DTOXml
             destination.useExclusiveMode = UseExclusiveMode;
             destination.startMinimized = StartMinimized;
             destination.minToTaskbar = MinimizeToTaskbar;
-            destination.processPriority = ProcessPriority;
+            // An edited or damaged value would select no priority in the Settings tab
+            destination.processPriority = Math.Clamp(ProcessPriority, 0, 3);
             destination.formWidth = FormWidth;
             destination.formHeight = FormHeight;
             destination.formLocationX = FormLocationX;

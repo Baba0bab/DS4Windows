@@ -3912,6 +3912,10 @@ namespace DS4Windows
                 var timestamp = DateTime.UtcNow.Ticks;
                 var i = 0;
 
+                // The macro can be edited in the profile editor while it runs.
+                // The lightbar is given back to the profile whatever happens
+                try
+                {
                 while (i < macro.Count)
                 {
                     if (token.IsCancellationRequested)
@@ -3939,8 +3943,15 @@ namespace DS4Windows
                         timestamp = DateTime.UtcNow.Ticks;
                     }
                 }
-
-                DS4LightBar.forcelight[device] = false;
+                }
+                catch (ArgumentOutOfRangeException)
+                {
+                    // Step removed meanwhile
+                }
+                finally
+                {
+                    DS4LightBar.forcelight[device] = false;
+                }
             }
         }
 

@@ -123,19 +123,31 @@ namespace DS4WinWPF.DS4Forms.ViewModels
             }
         }
 
+        /// <summary>
+        /// Copy of the controller list, safe to walk from another thread while
+        /// controllers connect and disconnect
+        /// </summary>
+        public List<CompositeDeviceModel> GetControllersCopy()
+        {
+            using ReadLocker locker = new ReadLocker(_colListLocker);
+            return new List<CompositeDeviceModel>(controllerCol);
+        }
+
         private void ClearControllerList(object sender, EventArgs e)
         {
-            _colListLocker.EnterReadLock();
-            foreach (CompositeDeviceModel temp in controllerCol)
+            // Locks are released in finally blocks: a lock left held after an
+            // error would freeze the controller list and every thread using it
+            using (WriteLocker locker = new WriteLocker(_colListLocker))
             {
-                temp.Device.Removal -= Controller_Removal;
-            }
-            _colListLocker.ExitReadLock();
+                foreach (CompositeDeviceModel temp in controllerCol)
+                {
+                    if (temp.Device != null)
+                        temp.Device.Removal -= Controller_Removal;
+                }
 
-            _colListLocker.EnterWriteLock();
-            controllerCol.Clear();
-            controllerDict.Clear();
-            _colListLocker.ExitWriteLock();
+                controllerCol.Clear();
+                controllerDict.Clear();
+            }
         }
 
         private void ControllersChanged(object sender, EventArgs e)
@@ -145,32 +157,38 @@ namespace DS4WinWPF.DS4Forms.ViewModels
             {
                 foreach (DS4Device currentDev in controlService.slotManager.ControllerColl)
                 {
-                    bool found = false;
-                    _colListLocker.EnterReadLock();
-                    foreach (CompositeDeviceModel temp in controllerCol)
+                    // Check for new device. Also, check if disconnect might be occurring
+                    if (currentDev.IsRemoving)
+                        continue;
+
+                    bool added = false;
+                    using (WriteLocker colLocker = new WriteLocker(_colListLocker))
                     {
-                        if (temp.Device == currentDev)
+                        bool found = false;
+                        foreach (CompositeDeviceModel temp in controllerCol)
                         {
-                            found = true;
-                            break;
+                            if (temp.Device == currentDev)
+                            {
+                                found = true;
+                                break;
+                            }
+                        }
+
+                        // A hotplug event can add the controller at the same time
+                        if (!found &&
+                            controlService.slotManager.ReverseControllerDict.TryGetValue(currentDev, out int idx) &&
+                            !controllerDict.ContainsKey(idx))
+                        {
+                            CompositeDeviceModel temp = new CompositeDeviceModel(currentDev,
+                                idx, Global.ProfilePath[idx], profileListHolder);
+                            controllerCol.Add(temp);
+                            controllerDict.Add(idx, temp);
+                            added = true;
                         }
                     }
-                    _colListLocker.ExitReadLock();
 
-                    // Check for new device. Also, check if disconnect might be occurring
-                    if (!found && !currentDev.IsRemoving)
-                    {
-                        //int idx = controllerCol.Count;
-                        _colListLocker.EnterWriteLock();
-                        int idx = controlService.slotManager.ReverseControllerDict[currentDev];
-                        CompositeDeviceModel temp = new CompositeDeviceModel(currentDev,
-                            idx, Global.ProfilePath[idx], profileListHolder);
-                        controllerCol.Add(temp);
-                        controllerDict.Add(idx, temp);
-                        _colListLocker.ExitWriteLock();
-
+                    if (added)
                         currentDev.Removal += Controller_Removal;
-                    }
                 }
             }
         }
@@ -179,28 +197,46 @@ namespace DS4WinWPF.DS4Forms.ViewModels
         {
             DS4Device currentDev = sender as DS4Device;
             CompositeDeviceModel found = null;
-            _colListLocker.EnterReadLock();
-            foreach (CompositeDeviceModel temp in controllerCol)
+            using (WriteLocker locker = new WriteLocker(_colListLocker))
             {
-                if (temp.Device == currentDev)
+                foreach (CompositeDeviceModel temp in controllerCol)
                 {
-                    found = temp;
-                    break;
+                    if (temp.Device == currentDev)
+                    {
+                        found = temp;
+                        break;
+                    }
+                }
+
+                if (found != null)
+                {
+                    controllerCol.Remove(found);
+                    controllerDict.Remove(found.DevIndex);
                 }
             }
-            _colListLocker.ExitReadLock();
 
             if (found != null)
             {
-                _colListLocker.EnterWriteLock();
-                controllerCol.Remove(found);
-                controllerDict.Remove(found.DevIndex);
-                System.Windows.Application.Current.Dispatcher.Invoke(() =>
+                // Saved after releasing the lock: waiting for the UI thread while
+                // holding it froze DS4Windows when the UI was reading the list
+                try
                 {
-                    Global.Save();
-                });
-                Global.linkedProfileCheck[found.DevIndex] = false;
-                _colListLocker.ExitWriteLock();
+                    System.Windows.Application.Current?.Dispatcher.Invoke(() =>
+                    {
+                        Global.Save();
+                    });
+                }
+                catch (Exception ex)
+                {
+                    // The UI is closing, or the settings file is held
+                    AppLogger.LogException("Could not save the settings after a controller disconnected", ex);
+                }
+                finally
+                {
+                    // Reset only after saving: the save stores the controller's
+                    // own profile while the linked profile is still marked
+                    Global.linkedProfileCheck[found.DevIndex] = false;
+                }
             }
         }
     }

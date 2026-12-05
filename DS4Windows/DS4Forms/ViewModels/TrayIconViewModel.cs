@@ -137,30 +137,43 @@ namespace DS4WinWPF.DS4Forms.ViewModels
             }));
         }
 
+        // Locks are taken with using blocks: a lock left held after an error
+        // would freeze the tray menu and the threads updating it
+
         private void ClearControllerList(object sender, EventArgs e)
         {
-            _colLocker.EnterWriteLock();
+            using WriteLocker locker = new WriteLocker(_colLocker);
             controllerList.Clear();
-            _colLocker.ExitWriteLock();
         }
 
         private void UnhookEvents(object sender, EventArgs e)
         {
-            _colLocker.EnterReadLock();
+            using ReadLocker locker = new ReadLocker(_colLocker);
             foreach (ControllerHolder holder in controllerList)
             {
                 DS4Device currentDev = holder.Device;
                 RemoveDeviceEvents(currentDev);
             }
-            _colLocker.ExitReadLock();
         }
 
         private void Service_HotplugController(ControlService sender, DS4Device device, int index)
         {
             SetupDeviceEvents(device);
-            _colLocker.EnterWriteLock();
+            using WriteLocker locker = new WriteLocker(_colLocker);
             controllerList.Add(new ControllerHolder(device, index));
-            _colLocker.ExitWriteLock();
+        }
+
+        /// <summary>
+        /// Controller of a menu entry. The menu can be older than the list:
+        /// the controller may have disconnected since it was opened
+        /// </summary>
+        private ControllerHolder GetMenuController(object sender)
+        {
+            if (sender is not MenuItem item || item.Tag is not int idx)
+                return null;
+
+            using ReadLocker locker = new ReadLocker(_colLocker);
+            return idx >= 0 && idx < controllerList.Count ? controllerList[idx] : null;
         }
 
         private void ProfileListCol_CollectionChanged(object sender,
@@ -257,8 +270,10 @@ namespace DS4WinWPF.DS4Forms.ViewModels
         private void ProfileItem_Click(object sender, System.Windows.RoutedEventArgs e)
         {
             MenuItem item = sender as MenuItem;
-            int idx = Convert.ToInt32(item.Tag);
-            ControllerHolder holder = controllerList[idx];
+            ControllerHolder holder = GetMenuController(sender);
+            if (holder == null)
+                return;
+
             // Un-escape underscores is MenuItem header. Header holds the profile name
             string tempProfileName = Regex.Replace(item.Header.ToString(),
                 "_{2}", "_");
@@ -268,9 +283,7 @@ namespace DS4WinWPF.DS4Forms.ViewModels
         private void DisconnectMenuItem_Click(object sender,
             System.Windows.RoutedEventArgs e)
         {
-            MenuItem item = sender as MenuItem;
-            int idx = Convert.ToInt32(item.Tag);
-            ControllerHolder holder = controllerList[idx];
+            ControllerHolder holder = GetMenuController(sender);
             DS4Device tempDev = holder?.Device;
             if (tempDev != null && tempDev.Synced && !tempDev.Charging)
             {
@@ -292,13 +305,12 @@ namespace DS4WinWPF.DS4Forms.ViewModels
         {
             //IEnumerable<DS4Device> devices = DS4Devices.getDS4Controllers();
             int idx = 0;
-            _colLocker.EnterWriteLock();
+            using WriteLocker locker = new WriteLocker(_colLocker);
             foreach (DS4Device currentDev in controlService.slotManager.ControllerColl)
             {
                 controllerList.Add(new ControllerHolder(currentDev, idx));
                 idx++;
             }
-            _colLocker.ExitWriteLock();
         }
 
         private void StartPopulateText(object sender, EventArgs e)
@@ -317,14 +329,15 @@ namespace DS4WinWPF.DS4Forms.ViewModels
             //IEnumerable<DS4Device> devices = DS4Devices.getDS4Controllers();
             int idx = 1;
             //foreach (DS4Device currentDev in devices)
-            _colLocker.EnterReadLock();
-            foreach (ControllerHolder holder in controllerList)
+            using (ReadLocker locker = new ReadLocker(_colLocker))
             {
-                DS4Device currentDev = holder.Device;
-                items.Add($"{idx}: {currentDev.ConnectionType} {currentDev.Battery}%{(currentDev.Charging ? "+" : "")}");
-                idx++;
+                foreach (ControllerHolder holder in controllerList)
+                {
+                    DS4Device currentDev = holder.Device;
+                    items.Add($"{idx}: {currentDev.ConnectionType} {currentDev.Battery}%{(currentDev.Charging ? "+" : "")}");
+                    idx++;
+                }
             }
-            _colLocker.ExitReadLock();
 
             TooltipText = string.Join("\n", items);
         }
@@ -333,13 +346,12 @@ namespace DS4WinWPF.DS4Forms.ViewModels
         {
             //IEnumerable<DS4Device> devices = DS4Devices.getDS4Controllers();
             //foreach (DS4Device currentDev in devices)
-            _colLocker.EnterReadLock();
+            using ReadLocker locker = new ReadLocker(_colLocker);
             foreach (ControllerHolder holder in controllerList)
             {
                 DS4Device currentDev = holder.Device;
                 SetupDeviceEvents(currentDev);
             }
-            _colLocker.ExitReadLock();
         }
 
         private void SetupDeviceEvents(DS4Device device)

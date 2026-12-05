@@ -161,6 +161,12 @@ namespace DS4Windows
             //queuedTasks++;
             //Action tempAction = new Action(() =>
             {
+                if (outputDevice == null)
+                {
+                    // Could not be created (ViGEmBus not reachable). Already logged
+                    return;
+                }
+
                 int slot = FindEmptySlot();
                 if (slot != -1)
                 {
@@ -173,6 +179,14 @@ namespace DS4Windows
                         // Leave task immediately if connect call failed
                         //queuedTasks--;
                         ViGEmFailure?.Invoke(this, e.ErrorCode);
+                        return;
+                    }
+                    catch (Exception e)
+                    {
+                        // ViGEmBus refused this controller, for example when every bus
+                        // slot is used by other programs. The input controller keeps
+                        // working without a virtual controller
+                        AppLogger.LogToGui($"Could not plug in a virtual {contType} controller: {e.Message}", true);
                         return;
                     }
 
@@ -219,8 +233,17 @@ namespace DS4Windows
                     deviceDict.Remove(slot);
                     revDeviceDict.Remove(outputDevice);
 
-                    outputDevice.RemoveFeedbacks();
-                    outputDevice.Disconnect();
+                    try
+                    {
+                        outputDevice.RemoveFeedbacks();
+                        outputDevice.Disconnect();
+                    }
+                    catch (Exception e)
+                    {
+                        // Already unplugged by ViGEmBus (driver restarted for example).
+                        // The slot is freed anyway
+                        AppLogger.LogToGui($"Error while unplugging virtual {outputDevice.GetDeviceType()} controller: {e.Message}", true);
+                    }
 
                     if (inIdx != -1)
                     {
@@ -261,7 +284,7 @@ namespace DS4Windows
         public bool SlotAvailable(int slotNum)
         {
             bool result;
-            if (slotNum < 0 && slotNum > lastSlotIndex)
+            if (slotNum < 0 || slotNum > lastSlotIndex)
             {
                 throw new ArgumentOutOfRangeException("Invalid slot number");
             }
@@ -274,7 +297,7 @@ namespace DS4Windows
         public OutSlotDevice GetOutSlotDevice(int slotNum)
         {
             OutSlotDevice temp;
-            if (slotNum < 0 && slotNum > lastSlotIndex)
+            if (slotNum < 0 || slotNum > lastSlotIndex)
             {
                 throw new ArgumentOutOfRangeException("Invalid slot number");
             }
@@ -329,7 +352,15 @@ namespace DS4Windows
                     if (device.OutputDevice != null)
                     {
                         outputDevices[slotIdx] = null;
-                        device.OutputDevice.Disconnect();
+                        try
+                        {
+                            device.OutputDevice.Disconnect();
+                        }
+                        catch (Exception e)
+                        {
+                            // Free the other slots anyway
+                            AppLogger.LogToGui($"Error while unplugging virtual {device.OutputDevice.GetDeviceType()} controller: {e.Message}", true);
+                        }
 
                         device.DetachDevice();
                         SlotUnassigned?.Invoke(this, slotIdx, outputSlots[slotIdx]);

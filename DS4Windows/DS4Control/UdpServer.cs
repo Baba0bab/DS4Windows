@@ -564,6 +564,8 @@ namespace DS4Windows
             }
             catch (Exception /*e*/) { }
 
+            // Runs on a network thread: an exception escaping from here would end
+            // the application. The server can be stopped at any moment
             //Start another receive as soon as we copied the data
             StartReceive();
 
@@ -573,21 +575,32 @@ namespace DS4Windows
         }
         private void StartReceive()
         {
-            try
+            // A client that goes away makes the next receive fail with a connection
+            // reset. Retry a few times, without recursing forever
+            for (int attempt = 0; attempt < 5; attempt++)
             {
-                if (running)
+                // Read once: Stop can clear the field at any moment
+                Socket sock = udpSock;
+                if (!running || sock == null)
+                {
+                    return;
+                }
+
+                try
                 {
                     //Start listening for a new message.
                     EndPoint newClientEP = new IPEndPoint(IPAddress.Any, 0);
-                    udpSock.BeginReceiveFrom(recvBuffer, 0, recvBuffer.Length, SocketFlags.None, ref newClientEP, ReceiveCallback, udpSock);
+                    sock.BeginReceiveFrom(recvBuffer, 0, recvBuffer.Length, SocketFlags.None, ref newClientEP, ReceiveCallback, sock);
+                    return;
                 }
-            }
-            catch (SocketException /*ex*/)
-            {
-                if (running)
+                catch (SocketException /*ex*/)
                 {
                     ResetUDPConn();
-                    StartReceive();
+                }
+                catch (ObjectDisposedException)
+                {
+                    // Stopped meanwhile
+                    return;
                 }
             }
         }
@@ -602,7 +615,25 @@ namespace DS4Windows
             uint IOC_IN = 0x80000000;
             uint IOC_VENDOR = 0x18000000;
             uint SIO_UDP_CONNRESET = IOC_IN | IOC_VENDOR | 12;
-            udpSock.IOControl((int)SIO_UDP_CONNRESET, new byte[] { Convert.ToByte(false) }, null);
+            // Called from network threads while Stop can close the socket
+            Socket sock = udpSock;
+            if (sock == null)
+            {
+                return;
+            }
+
+            try
+            {
+                sock.IOControl(unchecked((int)SIO_UDP_CONNRESET), new byte[] { Convert.ToByte(false) }, null);
+            }
+            catch (Exception) when (!running)
+            {
+                // Stopped meanwhile
+            }
+            catch (SocketException)
+            {
+                // The next receive reports a real problem
+            }
         }
 
         public void Start(int port, string listenAddress = "")
@@ -907,7 +938,10 @@ namespace DS4Windows
 
         public unsafe void NewReportIncoming(ref DualShockPadMeta padMeta, DS4State hidReport, byte[] outputData)
         {
-            if (!running)
+            // Called from the controller input threads while Stop can close the
+            // socket. Read it once
+            Socket sock = udpSock;
+            if (!running || sock == null)
                 return;
 
             var clientsList = new List<IPEndPoint>();
@@ -925,7 +959,8 @@ namespace DS4Windows
                     else if ((padMeta.PadId < cl.Value.PadIdsTime.Length) &&
                              (now - cl.Value.PadIdsTime[(byte)padMeta.PadId]).TotalSeconds < TimeoutLimit)
                         clientsList.Add(cl.Key);
-                    else if (cl.Value.PadMacsTime.ContainsKey(padMeta.PadMacAddress) &&
+                    else if (padMeta.PadMacAddress != null &&
+                             cl.Value.PadMacsTime.ContainsKey(padMeta.PadMacAddress) &&
                              (now - cl.Value.PadMacsTime[padMeta.PadMacAddress]).TotalSeconds < TimeoutLimit)
                         clientsList.Add(cl.Key);
                     else //check if this client is totally dead, and remove it if so
@@ -981,8 +1016,10 @@ namespace DS4Windows
                 currentRsp.padState = (byte)padMeta.PadState;
                 currentRsp.model = (byte)padMeta.Model;
                 currentRsp.connectionType = (byte)padMeta.ConnectionType;
+                // Controllers without a readable MAC address send zeros
+                byte[] padMac = padMeta.PadMacAddress?.GetAddressBytes();
+                if (padMac != null && padMac.Length == 6)
                 {
-                    byte[] padMac = padMeta.PadMacAddress.GetAddressBytes();
                     currentRsp.address[0] = padMac[0];
                     currentRsp.address[1] = padMac[1];
                     currentRsp.address[2] = padMac[2];
@@ -1026,9 +1063,10 @@ namespace DS4Windows
                     Array.Copy(outputData, args.Buffer, outputData.Length);
                     bool sentAsync = false;
                     try {
-                        sentAsync = udpSock.SendToAsync(args);
+                        sentAsync = sock.SendToAsync(args);
                     }
                     catch (SocketException /*ex*/) { }
+                    catch (ObjectDisposedException) { }
                     finally
                     {
                         if (!sentAsync) CompletedSynchronousSocketEvent(args);

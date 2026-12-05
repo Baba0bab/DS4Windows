@@ -441,7 +441,8 @@ namespace DS4WinWPF.DS4Forms.ViewModels
         
         public void AddExeToHIDHideWhenSaving(ProgramItem autoProf, bool addExe)
         {
-            if (autoProf.Path.Substring((autoProf.Path.Length) - 4, 4) == ".exe") //Filter out autoprofiles that do not lead to EXEs.
+            // Paths shorter than 4 characters used to crash here
+            if (autoProf.Path != null && autoProf.Path.EndsWith(".exe", StringComparison.Ordinal)) //Filter out autoprofiles that do not lead to EXEs.
             {
                 App.rootHub.CheckHidHidePresence(autoProf.Path, autoProf.Filename, addExe);
             }

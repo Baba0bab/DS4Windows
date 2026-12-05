@@ -460,6 +460,19 @@ Suspend support not enabled.", true);
 
         private void PowerEventArrive(object sender, EventArrivedEventArgs e)
         {
+            // Runs on a WMI thread: an error escaping here ends the process
+            try
+            {
+                HandlePowerEvent(e);
+            }
+            catch (Exception ex)
+            {
+                AppLogger.LogException("Error while handling a sleep or wake up event", ex);
+            }
+        }
+
+        private void HandlePowerEvent(EventArrivedEventArgs e)
+        {
             short evType = Convert.ToInt16(e.NewEvent.GetPropertyValue("EventType"));
             switch (evType)
             {
@@ -563,9 +576,28 @@ Suspend support not enabled.", true);
         {
             hotkeysTimer.Stop();
 
+            // The timer does not restart by itself: an error here used to stop
+            // touchpad profile swipes until DS4Windows was restarted
+            try
+            {
+                CheckSwipeProfiles();
+            }
+            catch (Exception ex)
+            {
+                AppLogger.LogException("Error while checking the touchpad profile swipe", ex);
+            }
+            finally
+            {
+                hotkeysTimer.Start();
+            }
+        }
+
+        private void CheckSwipeProfiles()
+        {
             if (Global.SwipeProfiles)
             {
-                foreach (CompositeDeviceModel item in conLvViewModel.ControllerCol)
+                // Copy: controllers connect and disconnect on other threads
+                foreach (CompositeDeviceModel item in conLvViewModel.GetControllersCopy())
                 //for (int i = 0; i < 4; i++)
                 {
                     string slide = App.rootHub.TouchpadSlide(item.DevIndex);
@@ -605,14 +637,12 @@ Suspend support not enabled.", true);
                         //int ind = i;
                         Dispatcher.BeginInvoke((Action)(() =>
                         {
-                            string temp = string.Format(Properties.Resources.UsingProfile, (item.DevIndex + 1).ToString(), item.SelectedProfile, $"{item.Device.Battery}");
+                            string temp = string.Format(Properties.Resources.UsingProfile, (item.DevIndex + 1).ToString(), item.SelectedProfile, $"{item.Device?.Battery}");
                             ShowHotkeyNotification(temp);
                         }));
                     }
                 }
             }
-
-            hotkeysTimer.Start();
         }
 
         private void ShowHotkeyNotification(string message)
@@ -704,11 +734,22 @@ Suspend support not enabled.", true);
         {
             autoProfilesTimer.Stop();
             //Console.WriteLine("Event triggered");
-            autoprofileChecker.Process();
-
-            if (autoprofileChecker.Running)
+            // The timer does not restart by itself: an error here used to stop
+            // auto profiles until DS4Windows was restarted
+            try
             {
-                autoProfilesTimer.Start();
+                autoprofileChecker.Process();
+            }
+            catch (Exception ex)
+            {
+                AppLogger.LogException("Error while checking auto profiles", ex);
+            }
+            finally
+            {
+                if (autoprofileChecker.Running)
+                {
+                    autoProfilesTimer.Start();
+                }
             }
         }
 
@@ -832,7 +873,7 @@ Suspend support not enabled.", true);
 
         private void ClearLogBtn_Click(object sender, RoutedEventArgs e)
         {
-            logvm.LogItems.Clear();
+            logvm.ClearLog();
         }
 
         private void MainTabCon_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -898,7 +939,7 @@ Suspend support not enabled.", true);
             dialog.InitialDirectory = Global.appdatapath;
             if (dialog.ShowDialog() == true)
             {
-                LogWriter logWriter = new LogWriter(dialog.FileName, logvm.LogItems.ToList());
+                LogWriter logWriter = new LogWriter(dialog.FileName, logvm.GetLogItemsCopy());
                 logWriter.Process();
             }
         }
@@ -1146,7 +1187,9 @@ Suspend support not enabled.", true);
                                         byte.TryParse(strData[3], out byte green);
                                         byte.TryParse(strData[4], out byte blue);
 
-                                        conLvViewModel.ControllerCol[tdevice].UpdateCustomLightColor(Color.FromRgb(red, green, blue));
+                                        // The list is ordered by connection, not by controller number
+                                        if (conLvViewModel.ControllerDict.TryGetValue(tdevice, out CompositeDeviceModel ledModel))
+                                            ledModel.UpdateCustomLightColor(Color.FromRgb(red, green, blue));
                                     }
 
                                 }
@@ -1163,9 +1206,9 @@ Suspend support not enabled.", true);
                                             int idx = profileListHolder.ProfileListCol.Select((item, index) => new { item, index }).
                                                     Where(x => x.item.Name == strData[2]).Select(x => x.index).DefaultIfEmpty(-1).First();
 
-                                            if (idx >= 0 && tdevice < conLvViewModel.ControllerCol.Count)
+                                            if (idx >= 0 && conLvViewModel.ControllerDict.TryGetValue(tdevice, out CompositeDeviceModel profileModel))
                                             {
-                                                conLvViewModel.ControllerCol[tdevice].ChangeSelectedProfile(strData[2]);
+                                                profileModel.ChangeSelectedProfile(strData[2]);
                                             }
                                             else
                                             {
@@ -1176,9 +1219,11 @@ Suspend support not enabled.", true);
                                         }
                                         else
                                         {
+                                            conLvViewModel.ControllerDict.TryGetValue(tdevice, out CompositeDeviceModel tempModel);
+                                            DS4Device tempDevice = tempModel?.Device;
                                             Task.Run(() =>
                                             {
-                                                DS4Device device = conLvViewModel.ControllerCol[tdevice].Device;
+                                                DS4Device device = tempDevice;
                                                 if (device != null)
                                                 {
                                                     device.HaltReportingRunAction(() =>
@@ -1189,7 +1234,8 @@ Suspend support not enabled.", true);
                                             }).Wait();
                                         }
 
-                                        DS4Device device = conLvViewModel.ControllerCol[tdevice].Device;
+                                        conLvViewModel.ControllerDict.TryGetValue(tdevice, out CompositeDeviceModel loadedModel);
+                                        DS4Device device = loadedModel?.Device;
                                         if (device != null)
                                         {
                                             string prolog = string.Format(Properties.Resources.UsingProfile, (tdevice + 1).ToString(), strData[2], $"{device.Battery}");
@@ -1417,21 +1463,29 @@ Suspend support not enabled.", true);
         private async void UseUdpServerCk_Click(object sender, RoutedEventArgs e)
         {
             bool status = useUdpServerCk.IsChecked == true;
-            if (!status)
+            // async void: an error escaping here would reach the UI thread
+            try
             {
-                App.rootHub.ChangeMotionEventStatus(status);
-                await Task.Delay(200).ContinueWith((t) =>
-                {
-                    App.rootHub.ChangeUDPStatus(status);
-                });
-            }
-            else
-            {
-                Program.rootHub.ChangeUDPStatus(status);
-                await Task.Delay(200).ContinueWith((t) =>
+                if (!status)
                 {
                     App.rootHub.ChangeMotionEventStatus(status);
-                });
+                    await Task.Delay(200).ContinueWith((t) =>
+                    {
+                        App.rootHub.ChangeUDPStatus(status);
+                    });
+                }
+                else
+                {
+                    Program.rootHub.ChangeUDPStatus(status);
+                    await Task.Delay(200).ContinueWith((t) =>
+                    {
+                        App.rootHub.ChangeMotionEventStatus(status);
+                    });
+                }
+            }
+            catch (Exception ex)
+            {
+                AppLogger.LogException("Could not change the UDP server state", ex);
             }
         }
 
@@ -1461,7 +1515,14 @@ Suspend support not enabled.", true);
 
         private void ControlPanelBtn_Click(object sender, RoutedEventArgs e)
         {
-            Process.Start("control", "joy.cpl");
+            try
+            {
+                using Process temp = Process.Start("control", "joy.cpl");
+            }
+            catch (Exception ex)
+            {
+                AppLogger.LogToGui($"Could not open the Game Controllers panel: {ex.Message}", true);
+            }
         }
 
         private async void DriverSetupBtn_Click(object sender, RoutedEventArgs e)
@@ -1789,9 +1850,10 @@ Suspend support not enabled.", true);
         {
             profileListHolder.AddProfileSort(profile);
             int devnum = sender.DeviceNum;
-            if (devnum >= 0 && devnum+1 <= conLvViewModel.ControllerCol.Count)
+            // The list is ordered by connection, not by controller number
+            if (devnum >= 0 && conLvViewModel.ControllerDict.TryGetValue(devnum, out CompositeDeviceModel model))
             {
-                conLvViewModel.ControllerCol[devnum].ChangeSelectedProfile(profile);
+                model.ChangeSelectedProfile(profile);
             }
         }
 
@@ -1911,16 +1973,27 @@ Suspend support not enabled.", true);
 
         private void ProcessPriorityComboBox_OnSelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            using var process = Process.GetCurrentProcess();
             var s = (ComboBox)sender;
-            var selectedPriority = (ProcessPriorityClass)s.SelectedItem;
+            // No selection while the list is being filled
+            if (s.SelectedItem is not ProcessPriorityClass selectedPriority)
+                return;
+
             if (!Global.IsAdministrator() && selectedPriority == ProcessPriorityClass.RealTime)
             {
                 MessageBox.Show(Strings.RealTimeNoAdmin);
                 selectedPriority = ProcessPriorityClass.High;
                 settingsWrapVM.ProcessPriorityIndex = ProcessPriorityClasses.IndexOf(ProcessPriorityClass.High);
             }
-            process.PriorityClass = selectedPriority;
+
+            try
+            {
+                using var process = Process.GetCurrentProcess();
+                process.PriorityClass = selectedPriority;
+            }
+            catch (Exception ex)
+            {
+                AppLogger.LogToGui($"Could not change the process priority: {ex.Message}", true);
+            }
         }
     }
 

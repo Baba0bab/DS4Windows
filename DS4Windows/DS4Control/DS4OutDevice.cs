@@ -57,21 +57,38 @@ namespace DS4Windows
         }
         public override void Disconnect()
         {
+            IDualShock4Controller c = cont;
+            if (c == null)
+            {
+                // Already disconnected
+                return;
+            }
+
             // Remove feedback handlers before Disconnect
             RemoveFeedbacks();
 
             connected = false;
-            cont.Disconnect();
-            //cont.Dispose();
-            cont = null;
+            try
+            {
+                c.Disconnect();
+            }
+            finally
+            {
+                //cont.Dispose();
+                cont = null;
+            }
         }
         public override string GetDeviceType() => devtype;
 
         public override void RemoveFeedbacks()
         {
-            foreach (KeyValuePair<int, DualShock4FeedbackReceivedEventHandler> pair in forceFeedbacksDict)
+            IDualShock4Controller c = cont;
+            if (c != null)
             {
-                cont.FeedbackReceived -= pair.Value;
+                foreach (KeyValuePair<int, DualShock4FeedbackReceivedEventHandler> pair in forceFeedbacksDict)
+                {
+                    c.FeedbackReceived -= pair.Value;
+                }
             }
 
             forceFeedbacksDict.Clear();
@@ -81,7 +98,12 @@ namespace DS4Windows
         {
             if (forceFeedbacksDict.TryGetValue(inIdx, out DualShock4FeedbackReceivedEventHandler handler))
             {
-                cont.FeedbackReceived -= handler;
+                IDualShock4Controller c = cont;
+                if (c != null)
+                {
+                    c.FeedbackReceived -= handler;
+                }
+
                 forceFeedbacksDict.Remove(inIdx);
             }
         }

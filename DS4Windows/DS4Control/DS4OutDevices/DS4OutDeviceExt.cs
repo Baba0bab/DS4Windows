@@ -54,7 +54,10 @@ namespace DS4Windows
 
         public override unsafe void ConvertandSendReport(DS4State state, int device)
         {
-            if (!connected) return;
+            // The virtual controller can be unplugged from another thread while this
+            // report is prepared. Work on a local copy, never on a cleared field
+            IDualShock4Controller c = cont;
+            if (!connected || c == null) return;
 
             ushort tempButtons = 0;
             DualShock4DPadDirection tempDPad = DualShock4DPadDirection.None;
@@ -200,7 +203,14 @@ namespace DS4Windows
             DS4OutDeviceExtras.CopyBytes(ref outDS4Report, rawOutReportEx);
             //Console.WriteLine("TEST: {0}, {1} {2}", outDS4Report.wGyroX, rawOutReportEx[12], rawOutReportEx[13]);
             //Console.WriteLine("OUTPUT: {0}", string.Join(", ", rawOutReportEx));
-            cont.SubmitRawReport(rawOutReportEx);
+            try
+            {
+                c.SubmitRawReport(rawOutReportEx);
+            }
+            catch (Exception) when (!connected)
+            {
+                // Unplugged while this report was prepared
+            }
         }
 
         public override void ResetState(bool submit = true)
@@ -214,9 +224,10 @@ namespace DS4Windows
             outDS4Report.bThumbRY = 0x80;
             DS4OutDeviceExtras.CopyBytes(ref outDS4Report, rawOutReportEx);
 
-            if (submit)
+            IDualShock4Controller c = cont;
+            if (submit && c != null)
             {
-                cont.SubmitRawReport(rawOutReportEx);
+                c.SubmitRawReport(rawOutReportEx);
             }
         }
 
@@ -239,7 +250,15 @@ namespace DS4Windows
             CancellationToken ct = tokenSource.Token;
 
             // Add extra delay. Attempt to wait for ViGEmBus to be ready
-            Thread.Sleep(1000);
+            try
+            {
+                Thread.Sleep(1000);
+            }
+            catch (ThreadInterruptedException)
+            {
+                // Disconnected during the delay
+                return;
+            }
 
             bool working = true;
             awaitThreadLoopRunning = true;
@@ -275,7 +294,15 @@ namespace DS4Windows
 
                     if (reportGrab)
                     {
-                        ReceivedOutBuffer?.Invoke(this, reportData);
+                        // An exception escaping from this thread would end the application
+                        try
+                        {
+                            ReceivedOutBuffer?.Invoke(this, reportData);
+                        }
+                        catch (Exception ex)
+                        {
+                            AppLogger.LogException("Could not apply the output of the virtual DS4 controller", ex);
+                        }
                     }
                 }
                 else

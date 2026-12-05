@@ -99,7 +99,7 @@ namespace DS4WinWPF
                     for (int j = 0; j < ControlService.CURRENT_DS4_CONTROLLER_LIMIT; j++)
                     {
                         string tempname = matchedProfileEntity.ProfileNames[j];
-                        if (tempname != string.Empty && tempname != "(none)")
+                        if (!string.IsNullOrEmpty(tempname) && tempname != "(none)")
                         {
                             if ((Global.useTempProfile[j] && tempname != Global.tempprofilename[j]) ||
                                 (!Global.useTempProfile[j] && tempname != Global.ProfilePath[j]) ||
@@ -279,11 +279,19 @@ namespace DS4WinWPF
 
         private static unsafe string GetWindowTitle(HWND handle)
         {
-            var strLength = PInvoke.GetWindowTextLength(handle) + 1;
-            var buffer = stackalloc char[strLength];
-            if (PInvoke.GetWindowText(handle, buffer, strLength) > 0)
-                return Marshal.PtrToStringAuto((IntPtr)buffer) ?? string.Empty;
-            return string.Empty;
+            int strLength = PInvoke.GetWindowTextLength(handle) + 1;
+            if (strLength <= 1)
+                return string.Empty;
+
+            // A program can give its window a very long title. A stack buffer
+            // that large would overflow the stack, which ends the process
+            // without any chance to catch it
+            Span<char> buffer = strLength <= 512 ? stackalloc char[strLength] : new char[strLength];
+            fixed (char* p = buffer)
+            {
+                int length = PInvoke.GetWindowText(handle, p, strLength);
+                return length > 0 ? new string(p, 0, Math.Min(length, strLength - 1)) : string.Empty;
+            }
         }
 
         private void SetAndWaitServiceStatus(bool serviceRunningStatus)
