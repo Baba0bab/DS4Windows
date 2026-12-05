@@ -167,8 +167,8 @@ DS4Windows 4.x reads the profiles of Ryochan7's and schmaldeo's 3.x versions.
 3. Bring your settings:
    - if they were in `%APPDATA%\DS4Windows`, they are picked up automatically;
    - if the old copy was portable, copy `Profiles.xml`, `Auto Profiles.xml`, `Actions.xml`,
-     `LinkedProfiles.xml`, `ControllerConfigs.xml` and the `Profiles` folder from the old
-     folder to the new settings folder.
+     `LinkedProfiles.xml`, `ControllerConfigs.xml`, `OutputSlots.xml` and the `Profiles` folder
+     from the old folder to the new settings folder.
 4. Re-enable **Run At Startup** in the Settings tab if you used it.
 
 > [!NOTE]
@@ -193,6 +193,7 @@ The settings folder contains:
 | `Actions.xml` | Special actions |
 | `LinkedProfiles.xml` | Profiles linked to a controller ID |
 | `ControllerConfigs.xml` | Per-controller options |
+| `OutputSlots.xml` | Output slots kept reserved as Xbox 360 or DualShock 4 (see [Output Slots](user-guide.md#output-slots)) |
 | `Logs\ds4windows_log.txt` | Log file, useful in bug reports |
 
 **Profile Folder** and **Program Folder** in the **Utils** section of the Settings tab open these

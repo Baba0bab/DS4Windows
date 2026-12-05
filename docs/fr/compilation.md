@@ -101,8 +101,8 @@ Ce que fait l'installeur :
 3. **Profils et réglages** :
    - S'ils étaient dans `%APPDATA%\DS4Windows`, ils sont retrouvés automatiquement.
    - Si l'ancienne version était en mode portable (fichiers à côté de l'ancien `.exe`),
-     copier dans le nouveau dossier : `Profiles.xml`, `Auto Profiles.xml`, `Actions.xml`
-     et le dossier `Profiles\`.
+     copier dans le nouveau dossier : `Profiles.xml`, `Auto Profiles.xml`, `Actions.xml`,
+     `LinkedProfiles.xml`, `ControllerConfigs.xml`, `OutputSlots.xml` et le dossier `Profiles\`.
 4. **Pilotes** : ViGEmBus (obligatoire) et HidHide (conseillé, évite les doubles entrées
    dans les jeux). S'ils manquent : onglet Paramètres → lien « Installer les pilotes »
    (« Controller/Driver Setup » en anglais).
